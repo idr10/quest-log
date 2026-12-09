@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>QUEST.log</title>
-<meta name="theme-color" content="#170f2b">
+<meta name="theme-color" content="#0F1424">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,18 +14,21 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div class="safe-top" aria-hidden="true"></div>
 <header class="bar">
-  <button class="btn icon" id="menuBtn" aria-label="Menu">≡</button>
-  <a class="logo" href="#/">QUEST<span>.log</span></a>
-  <button class="chip" id="userChip" aria-label="Settings"><i></i><b id="userName">PLAYER</b></button>
+  <div class="bar-left">
+    <button class="hbtn ghost" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 2h8v1H1zM1 4.5h8v1H1zM1 7h8v1H1z"/></svg></button>
+    <a class="logo" href="#/">QUEST.log</a>
+  </div>
+  <button class="chip" id="userChip" aria-label="Settings"><i></i><b id="userName">PLAYER</b><span class="caret"></span></button>
 </header>
 
 <nav class="drawer" id="drawer" aria-hidden="true">
-  <div class="drawer-head"><span class="logo">QUEST<span>.log</span></span><button class="btn small" id="closeDrawer">ESC</button></div>
+  <div class="drawer-head"><span class="logo">QUEST.log</span><button class="btn small" id="closeDrawer">ESC</button></div>
   <a href="#/">HOME</a>
   <a href="#/notes">NOTES</a>
   <a href="#/owed">OWED</a>

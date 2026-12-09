@@ -30,7 +30,7 @@ function toast(msg) {
 }
 
 /* ---------- pixel sprites (drawn as SVG from tiny grids) ---------- */
-const PAL = { k: "#0b0618", w: "#efe9ff", m: "#4ef0a0", g: "#1f9c62", p: "#ff6fa8", d: "#b23a6c", s: "#6ad0ff", y: "#ffd166", o: "#e08a2c" };
+const PAL = { k: "#000000", w: "#FFFFFF", m: "#5BD38A", g: "#2E8B57", p: "#FF6B6B", d: "#B23A3A", s: "#3D7BFF", y: "#FFB020", o: "#C47A00" };
 function sprite(rows) {
   const h = rows.length, w = rows[0].length; let r = "";
   rows.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[c]}"/>`; }));
@@ -100,7 +100,7 @@ function openModal(html, onMount) {
 function closeModal() { $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden", "true"); $("#sheet").innerHTML = ""; }
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 function confirmBox(msg, yes) {
-  openModal(`<h3>ARE YOU SURE?</h3><p>${esc(msg)}</p><div class="actions"><button class="btn ghost" data-x>NO</button><button class="btn pink" data-y>YES</button></div>`, (s) => {
+  openModal(`<h3>ARE YOU SURE?</h3><p>${esc(msg)}</p><div class="actions"><button class="btn ghost" data-x>NO</button><button class="btn danger" data-y>YES</button></div>`, (s) => {
     s.querySelector("[data-x]").onclick = closeModal;
     s.querySelector("[data-y]").onclick = () => { closeModal(); yes(); };
   });
@@ -135,17 +135,17 @@ function cycle() {
 
 /* ---------- views ---------- */
 const views = {};
-const head = (title, extra = "") => `<div class="phead"><a class="home" href="#/" aria-label="Home">⌂</a><h2>${title}</h2>${extra}</div>`;
+const HOUSE = `<svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 1h2v1h1v1h1v1h1v1H8v4H6V6H4v3H2V5H1V4h1V3h1V2h1z"/></svg>`;
+const head = (title, extra = "") => `<div class="phead"><a class="hbtn" href="#/" aria-label="Home">${HOUSE}</a><h1>${title}</h1>${extra}</div>`;
 
 views.home = () => {
   const inn = debtTotals("in").total, out = debtTotals("out").total;
   const c = cycle();
   const up = S.events.filter((e) => e.date >= today()).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
-  const tile = (href, spr, title, sub) => `<a class="tile" href="${href}">${spr}<h3>${title}</h3><small>${sub}</small></a>`;
+  const tile = (href, spr, title, sub) => `<a class="tile" href="${href}">${spr}<h2>${title}</h2><small>${sub}</small></a>`;
   return `
-    <div class="sub blink">— PRESS START —</div>
-    <div class="hello">HI, ${esc((S.name || "PLAYER").toUpperCase())}</div>
-    <div class="sub">${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
+    <section class="hero"><p class="press blink">PRESS START</p>
+    <h1 class="hello">HI, ${esc((S.name || "PLAYER").toUpperCase())}</h1></section>
     <div class="grid">
       ${tile("#/notes", SPR.notes, "NOTES", `${S.notes.length} NOTE${S.notes.length === 1 ? "" : "S"}`)}
       ${tile("#/owed", SPR.owed, "OWED", inn || out ? `+${fmt(inn)} · -${fmt(out)}` : "ALL CLEAR")}
@@ -160,7 +160,7 @@ views.notes = () => {
   return `<section class="panel">${head("NOTES")}
     <div class="row spread"><span class="label">${list.length} NOTE${list.length === 1 ? "" : "S"}</span><button class="btn small" data-act="newNote">+ NEW NOTE</button></div>
     ${list.length ? `<div class="notes">${list.map((n) => `
-      <button class="note" data-act="editNote" data-id="${n.id}">${SPR.notes.replace('class="sprite"', 'class="sprite" style="width:20px;height:20px"')}
+      <button class="note" data-act="editNote" data-id="${n.id}">${SPR.notes}
         <h4>${esc(n.title || "UNTITLED")}</h4><p>${esc(n.body)}</p><time>${shortDate(n.updated)}</time></button>`).join("")}</div>`
       : `<div class="empty mt"><b>NO NOTES YET</b>Write down ideas, to-dos, anything.</div>`}
   </section>`;
@@ -170,7 +170,7 @@ function noteEditor(id) {
   openModal(`<h3>${id ? "EDIT NOTE" : "NEW NOTE"}</h3>
     <div class="field"><span class="label">Title</span><input id="nt" value="${esc(n.title)}" maxlength="80"></div>
     <div class="field"><span class="label">Note</span><textarea id="nb">${esc(n.body)}</textarea></div>
-    <div class="actions">${id ? `<button class="btn pink" data-del>DELETE</button>` : `<button class="btn ghost" data-x>CANCEL</button>`}<button class="btn" data-ok>SAVE</button></div>`, (s) => {
+    <div class="actions">${id ? `<button class="btn danger" data-del>DELETE</button>` : `<button class="btn ghost" data-x>CANCEL</button>`}<button class="btn" data-ok>SAVE</button></div>`, (s) => {
     s.querySelector("[data-x]")?.addEventListener("click", closeModal);
     s.querySelector("[data-del]")?.addEventListener("click", () => confirmBox("Delete this note?", () => { S.notes = S.notes.filter((x) => x.id !== id); save(); render(); toast("NOTE DELETED"); }));
     s.querySelector("[data-ok]").onclick = () => {
@@ -190,7 +190,7 @@ views.owed = (person) => {
   const { people, total } = debtTotals(owedTab);
   const isIn = owedTab === "in";
   return `<section class="panel">${head("OWED")}
-    <div class="tabs ${isIn ? "" : "pinkon"}"><button class="${isIn ? "on" : ""}" data-act="tab" data-tab="in">THEY OWE ME</button><button class="${isIn ? "" : "on"}" data-act="tab" data-tab="out">I OWE</button></div>
+    <div class="tabs ${isIn ? "" : "neg"}"><button class="${isIn ? "on" : ""}" data-act="tab" data-tab="in">THEY OWE ME</button><button class="${isIn ? "" : "on"}" data-act="tab" data-tab="out">I OWE</button></div>
     <div class="row spread"><div><div class="big ${isIn ? "" : "neg"}">${fmt(total)}</div>
       <div class="label">${people.length} ${isIn ? (people.length === 1 ? "PERSON OWES YOU" : "PEOPLE OWE YOU") : (people.length === 1 ? "PERSON TO PAY" : "PEOPLE TO PAY")}</div></div>
       <button class="btn small ${isIn ? "" : "pink"}" data-act="addDebt">+ ADD</button></div>
@@ -214,7 +214,7 @@ function owedPerson(p) {
       <div class="item"><div style="flex:1"><div class="name">${r.amount < 0 ? "REPAID" : r.dir === "in" ? "LENT" : "BORROWED"}${r.note ? " · " + esc(r.note) : ""}</div>
         <div class="meta">${shortDate(r.date)} · ${r.dir === "in" ? "they owe me" : "I owe"}</div></div>
         <span class="amt ${r.dir === "out" ? "neg" : ""}">${r.amount < 0 ? "-" : "+"}${fmt(Math.abs(r.amount))}</span>
-        <button class="btn small ghost" data-act="delDebt" data-id="${r.id}" aria-label="Delete">×</button></div>`).join("") || `<div class="empty">No history.</div>`}</div>
+        <button class="x" data-act="delDebt" data-id="${r.id}" aria-label="Delete">×</button></div>`).join("") || `<div class="empty">No history.</div>`}</div>
   </section>`;
 }
 function debtForm(person = "", repay = false) {
@@ -251,10 +251,10 @@ views.salary = () => {
     <div class="big ${c.left < 0 ? "neg" : ""}">${fmt(c.left)}</div>
     <div class="hp ${pct < 25 ? "low" : ""}"><i style="width:${pct}%"></i></div>
     <div class="row spread"><span class="label">Spent ${fmt(c.spent)} / ${fmt(sal.amount)}</span><span class="label">Payday in ${c.days}d</span></div>
-    <div class="row spread mt"><span class="label">This cycle · since ${shortDate(iso(c.start))}</span><button class="btn small pink" data-act="addExpense">+ EXPENSE</button></div>
+    <div class="row spread mt"><span class="label">This cycle · since ${shortDate(iso(c.start))}</span><button class="btn small danger" data-act="addExpense">+ EXPENSE</button></div>
     ${ex.length ? `<div class="list">${ex.map((e) => `
       <div class="item"><div style="flex:1"><div class="name">${esc(e.label)}</div><div class="meta">${shortDate(e.date)}</div></div>
-      <span class="amt neg">-${fmt(e.amount)}</span><button class="btn small ghost" data-act="delExpense" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`
+      <span class="amt neg">-${fmt(e.amount)}</span><button class="x" data-act="delExpense" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`
       : `<div class="empty mt">No expenses this cycle. Nice!</div>`}
   </section>`;
 };
@@ -276,7 +276,7 @@ function expenseForm() {
     <div class="field"><span class="label">What</span><input id="el" placeholder="Groceries, fuel…" maxlength="50"></div>
     <div class="field"><span class="label">Amount (${CUR})</span><input id="ea" inputmode="decimal" placeholder="0"></div>
     <div class="field"><span class="label">Date</span><input id="ed" type="date" value="${today()}"></div>
-    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn pink" data-ok>ADD</button></div>`, (s) => {
+    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn danger" data-ok>ADD</button></div>`, (s) => {
     s.querySelector("[data-x]").onclick = closeModal;
     s.querySelector("[data-ok]").onclick = () => {
       const a = num($("#ea").value); if (a <= 0) return toast("ENTER AMOUNT");
@@ -302,13 +302,13 @@ views.calendar = () => {
   const ev = S.events.filter((e) => e.date === calSel).sort((a, b) => (a.time || "").localeCompare(b.time || ""));
   return `<section class="panel">${head("CALENDAR")}
     <div class="row spread"><button class="btn small ghost" data-act="mon" data-m="-1">◀</button>
-      <span class="label" style="font-size:10px;color:var(--ink)">${MONTHS[m]} ${y}</span>
+      <span class="month">${MONTHS[m]} ${y}</span>
       <button class="btn small ghost" data-act="mon" data-m="1">▶</button></div>
     <div class="cal">${["MO","TU","WE","TH","FR","SA","SU"].map((d) => `<div class="dow">${d}</div>`).join("")}${cells}</div>
     <div class="row spread mt"><span class="label">${shortDate(calSel)}</span><button class="btn small" data-act="addEvent">+ EVENT</button></div>
     ${ev.length ? `<div class="list">${ev.map((e) => `
       <div class="item"><div style="flex:1"><div class="name">${esc(e.title)}</div><div class="meta">${e.time || "all day"}</div></div>
-      <button class="btn small ghost" data-act="delEvent" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`
+      <button class="x" data-act="delEvent" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`
       : `<div class="empty mt">Nothing planned.</div>`}
   </section>`;
 };
@@ -331,10 +331,10 @@ views.settings = () => `<section class="panel">${head("SETTINGS")}
   <div class="field"><span class="label">Player name</span><input id="sn" value="${esc(S.name)}" maxlength="16"></div>
   <button class="btn block" data-act="saveName">SAVE NAME</button>
   <div class="label mt">Backup</div>
-  <p style="color:var(--dim)">Your data lives only on this phone. Export a backup file now and then.</p>
+  <p style="color:var(--muted)">Your data lives only on this phone. Export a backup file now and then.</p>
   <div class="actions"><button class="btn ghost" data-act="export">EXPORT</button><label class="btn ghost" style="text-align:center">IMPORT<input type="file" id="imp" accept="application/json" hidden></label></div>
   <div class="label mt">Danger zone</div>
-  <button class="btn pink block mt" data-act="reset">ERASE EVERYTHING</button>
+  <button class="btn danger block mt" data-act="reset">ERASE EVERYTHING</button>
   <p class="label mt" style="text-align:center">QUEST.log v1</p>
 </section>`;
 
@@ -383,6 +383,7 @@ function render() {
   const [, route = "", arg] = (location.hash || "#/").split("/");
   const v = views[route] || views.home;
   app.innerHTML = v(arg);
+  app.classList.toggle("center", v === views.home);
   document.title = route ? `${route.toUpperCase()} · QUEST.log` : "QUEST.log";
   drawer.querySelectorAll("a").forEach((l) => l.classList.toggle("on", l.getAttribute("href") === `#/${route}`));
 }
@@ -392,7 +393,7 @@ paintUser(); render();
 
 /* first run: ask for a name */
 if (!S.name) {
-  openModal(`<h3>NEW GAME</h3><p style="color:var(--dim)">What should we call you, player?</p>
+  openModal(`<h3>NEW GAME</h3><p style="color:var(--muted)">What should we call you, player?</p>
     <div class="field"><input id="fn" maxlength="16" placeholder="Your name"></div>
     <div class="actions"><button class="btn block" data-ok>START ▶</button></div>`, (s) => {
     s.querySelector("[data-ok]").onclick = () => { S.name = $("#fn").value.trim() || "PLAYER"; save(); paintUser(); closeModal(); render(); };
