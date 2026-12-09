@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>QUEST.log</title>
+<meta name="theme-color" content="#170f2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QUEST.log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <button class="btn icon" id="menuBtn" aria-label="Menu">≡</button>
+  <a class="logo" href="#/">QUEST<span>.log</span></a>
+  <button class="chip" id="userChip" aria-label="Settings"><i></i><b id="userName">PLAYER</b></button>
+</header>
+
+<nav class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head"><span class="logo">QUEST<span>.log</span></span><button class="btn small" id="closeDrawer">ESC</button></div>
+  <a href="#/">HOME</a>
+  <a href="#/notes">NOTES</a>
+  <a href="#/owed">OWED</a>
+  <a href="#/salary">SALARY</a>
+  <a href="#/calendar">CALENDAR</a>
+  <a href="#/settings">SETTINGS</a>
+</nav>
+<div class="scrim" id="scrim"></div>
+
+<main id="app"></main>
+
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
