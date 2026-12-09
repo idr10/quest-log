@@ -15,7 +15,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CUR = "MAD";
-const fmt = (n) => `${Math.round(n).toLocaleString("en-US").replace(/,/g, " ")} ${CUR}`;
+const fmt = (n) => `${Math.round(n)} ${CUR}`;
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => iso(new Date());
@@ -384,6 +384,7 @@ function render() {
   const v = views[route] || views.home;
   app.innerHTML = v(arg);
   app.classList.toggle("center", v === views.home);
+  document.body.classList.toggle("is-home", v === views.home);
   document.title = route ? `${route.toUpperCase()} · QUEST.log` : "QUEST.log";
   drawer.querySelectorAll("a").forEach((l) => l.classList.toggle("on", l.getAttribute("href") === `#/${route}`));
 }
