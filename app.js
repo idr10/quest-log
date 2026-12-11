@@ -464,8 +464,8 @@ const chipVals = (el) => [...el.querySelectorAll(".opt.on")].map((b) => b.datase
 
 function tripForm(t) {
   openModal(`<h3>${t ? "RENAME TRIP" : "NEW TRIP"}</h3>
-    <div class="field"><span class="label">Trip name</span><input id="tn" maxlength="40" placeholder="Chefchaouen 2026" value="${esc(t ? t.name : "")}"></div>
-    ${t ? "" : `<div class="field"><span class="label">People (one name per line)</span><textarea id="tm" style="min-height:140px" placeholder="IDR&#10;Othman&#10;Mostafa"></textarea></div>`}
+    <div class="field"><span class="label">Trip name</span><input id="tn" maxlength="40" placeholder="Summer trip" value="${esc(t ? t.name : "")}"></div>
+    ${t ? "" : `<div class="field"><span class="label">People (one name per line)</span><textarea id="tm" style="min-height:140px" placeholder="Person 1&#10;Person 2&#10;Person 3"></textarea></div>`}
     <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>${t ? "SAVE" : "CREATE"}</button></div>`, (s) => {
     s.querySelector("[data-x]").onclick = closeModal;
     s.querySelector("[data-ok]").onclick = () => {
