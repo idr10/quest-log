@@ -4,7 +4,7 @@
 
 /* ---------- storage ---------- */
 const KEY = "questlog.v1";
-const blank = () => ({ name: "", notes: [], debts: [], salary: { amount: 0, payday: 1, expenses: [] }, events: [], trips: [] });
+const blank = () => ({ name: "", notes: [], debts: [], salary: { amount: 0, payday: 1, expenses: [] }, events: [], trips: [], games: {} });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = blank(); }
 S.salary = Object.assign(blank().salary, S.salary || {});
@@ -164,6 +164,7 @@ views.home = () => {
       ${tile("#/notes", SPR.notes, "NOTES", `${S.notes.length} NOTE${S.notes.length === 1 ? "" : "S"}`)}
       ${tile("#/owed", SPR.owed, "OWED", inn || out ? `+${fmt(inn)} · -${fmt(out)}` : "ALL CLEAR")}
       ${tile("#/trips", SPR.trips, "TRIPS", (S.trips || []).length ? `${S.trips.length} TRIP${S.trips.length === 1 ? "" : "S"}` : "SPLIT COSTS")}
+      ${tile("#/games", GSPR.pad, "GAMES", "6 GAMES")}
       ${tile("#/salary", SPR.salary, "SALARY", S.salary.amount ? `${fmt(c.left)} LEFT · ${c.days}D` : "SET UP")}
       ${tile("#/calendar", SPR.calendar, "CALENDAR", up ? `${shortDate(up.date)} · ${esc(up.title)}` : "NO EVENTS")}
     </div>`;
@@ -597,6 +598,453 @@ $("#app").addEventListener("click", (e) => {
   }
 });
 
+/* GAMES — road-trip arcade: Snake, XO, Chooser, Memory, Reflex Duel, Hot Potato */
+let stopGame = null;
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const G = () => (S.games = Object.assign({ snakeBest: 0, memoryBest: 0, reflexBest: 0, chooser: [] }, S.games || {}));
+const gHead = (title) => `<div class="phead"><a class="btn small back" href="#/games"><i class="tri"></i>GAMES</a><h1>${title}</h1></div>`;
+const after = (fn) => setTimeout(fn, 0);
+
+const GSPR = {
+  pad: sprite([
+    "............",
+    "............",
+    ".kkkkkkkkkk.",
+    "kssssssssssk",
+    "kswsssssspsk",
+    "kwwwsssspspk",
+    "kswssssssssk",
+    "ksssskkssssk",
+    "kssskssksssk",
+    ".kkk....kkk.",
+    "............",
+    "............"]),
+  snake: sprite([
+    "............",
+    "....kkkkk...",
+    "...kmmmmmk..",
+    "...kmkmkmk..",
+    "...kmmmmmk..",
+    "....kkkmmk..",
+    "......kmmk..",
+    ".kkkkkkmmk..",
+    "kmmmmmmmmk..",
+    "kmmkkkkkk...",
+    "kpk.........",
+    ".k.........."]),
+  xo: sprite([
+    "kk..kk.kkkk.",
+    "kyk.ky.k..k.",
+    ".kyky..k..k.",
+    "..ky...kkkk.",
+    ".kyky.......",
+    "kyk.ky.kkkk.",
+    "kk..kk.k..k.",
+    ".......k..k.",
+    "kpppp..kkkk.",
+    "kpkkp.......",
+    "kpppp.......",
+    "kkkkk......."]),
+  chooser: sprite([
+    ".....kk.....",
+    "....kppk....",
+    "...kkkkkk...",
+    "..kyyyyyyk..",
+    ".kyykyykyyk.",
+    ".kyyyyyyyyk.",
+    ".kykyykyyyk.",
+    ".kyyyyyykyk.",
+    "..kyyyyyyk..",
+    "...kkkkkk...",
+    "............",
+    "............"]),
+  memory: sprite([
+    ".kkkkk.kkkkk",
+    ".kssskkwwwwk",
+    ".kswskkwppwk",
+    ".kssskkwppwk",
+    ".kswskkwwwwk",
+    ".kssskkwwwwk",
+    ".kkkkk.kkkkk",
+    "............",
+    ".kkkkk.kkkkk",
+    ".kssskkssssk",
+    ".kswskkswssk",
+    ".kkkkk.kkkkk"]),
+  reflex: sprite([
+    "......kk....",
+    ".....kyk....",
+    "....kyyk....",
+    "...kyyk.....",
+    "..kyyykkkk..",
+    ".kyyyyyyyk..",
+    ".kkkkyyyk...",
+    "....kyyk....",
+    "...kyyk.....",
+    "...kyk......",
+    "...kk.......",
+    "............"]),
+  potato: sprite([
+    ".......kyk..",
+    "......k.k...",
+    ".....k......",
+    "...kkkkk....",
+    "..kkkkkkk...",
+    ".kkwkkkkkk..",
+    ".kwkkkkkkk..",
+    ".kkkkkkkkk..",
+    ".kkkkkkkkk..",
+    "..kkkkkkk...",
+    "...kkkkk....",
+    "............"]),
+  heart: sprite([
+    "............",
+    "..kkk..kkk..",
+    ".kpppkkpppk.",
+    "kppwpppppppk",
+    "kpwppppppppk",
+    "kppppppppppk",
+    ".kppppppppk.",
+    "..kppppppk..",
+    "...kppppk...",
+    "....kppk....",
+    ".....kk.....",
+    "............"]),
+  star: sprite([
+    ".....kk.....",
+    ".....kyk....",
+    "....kyyk....",
+    "kkkkkyyykkkk",
+    "kyyyyyyyyyyk",
+    ".kyyyyyyyyk.",
+    "..kyyyyyyk..",
+    "..kyyyyyyk..",
+    ".kyyykkyyyk.",
+    ".kyk....kyk.",
+    ".kk......kk.",
+    "............"]),
+};
+
+const GAMES = [
+  ["snake", "SNAKE", "Eat, grow, don't crash"],
+  ["xo", "XO", "2 players or vs CPU"],
+  ["chooser", "CHOOSER", "Let luck decide"],
+  ["memory", "MEMORY", "Find the pairs"],
+  ["reflex", "REFLEX DUEL", "Fastest finger wins"],
+  ["potato", "HOT POTATO", "Pass it before BOOM"],
+];
+
+views.games = (g) => {
+  const page = { snake: snakeView, xo: xoView, chooser: chooserView, memory: memoryView, reflex: reflexView, potato: potatoView }[g];
+  if (page) return page();
+  return `<section class="panel">${head("GAMES")}
+    <p class="hint" style="margin:0 0 14px">Quick games for the road. Pass the phone around.</p>
+    <div class="ggrid">${GAMES.map(([k, n, d]) => `<a class="gtile" href="#/games/${k}">${GSPR[k]}<h2>${n}</h2><small>${d}</small></a>`).join("")}</div>
+  </section>`;
+};
+
+/* ---------------- SNAKE ---------------- */
+function snakeView() {
+  after(snakeStart);
+  return `<section class="panel">${gHead("SNAKE")}
+    <div class="row spread"><span class="label">SCORE <b id="snS" class="gnum">0</b></span><span class="label">BEST <b class="gnum">${G().snakeBest}</b></span></div>
+    <div class="snakebox"><canvas id="snC"></canvas><div class="gover" id="snO"><b>SNAKE</b><small>Swipe or use the arrows</small><button class="btn" id="snGo">PRESS START</button></div></div>
+    <div class="dpad"><span></span><button data-d="0,-1">▲</button><span></span><button data-d="-1,0">◀</button><span></span><button data-d="1,0">▶</button><span></span><button data-d="0,1">▼</button><span></span></div>
+  </section>`;
+}
+function snakeStart() {
+  const cv = $("#snC"); if (!cv) return;
+  const N = 17, box = cv.parentElement, ctx = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const cell = Math.floor(Math.min(box.clientWidth, 380) / N);
+  cv.width = cv.height = cell * N * dpr; cv.style.width = cv.style.height = cell * N + "px";
+  ctx.scale(dpr, dpr);
+  let snake, dir, queue, food, score, alive = false, timer = null, speed;
+  const C = () => ({ bg: cssv("--page"), dot: cssv("--grid"), body: cssv("--ink"), head: cssv("--accent"), food: cssv("--danger"), line: cssv("--line") });
+  const place = () => { let f; do { f = { x: rnd(N), y: rnd(N) }; } while (snake.some((s) => s.x === f.x && s.y === f.y)); return f; };
+  function draw() {
+    const c = C(); ctx.fillStyle = c.bg; ctx.fillRect(0, 0, N * cell, N * cell);
+    ctx.fillStyle = c.dot; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) ctx.fillRect(x * cell + cell / 2 - 1, y * cell + cell / 2 - 1, 2, 2);
+    if (food) { ctx.fillStyle = c.food; const p = Math.max(2, cell / 6); ctx.fillRect(food.x * cell + p, food.y * cell + p, cell - 2 * p, cell - 2 * p); }
+    snake && snake.forEach((s, i) => {
+      ctx.fillStyle = i ? c.body : c.head; ctx.fillRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2);
+      if (!i) { ctx.fillStyle = c.bg; const e = Math.max(2, cell / 6); ctx.fillRect(s.x * cell + cell / 2 - e + dir.x * e, s.y * cell + cell / 2 - e + dir.y * e, e, e); }
+    });
+  }
+  function reset() { snake = [{ x: 6, y: 8 }, { x: 5, y: 8 }, { x: 4, y: 8 }]; dir = { x: 1, y: 0 }; queue = []; score = 0; speed = 150; food = place(); $("#snS").textContent = "0"; }
+  function turn(x, y) {
+    const last = queue.length ? queue[queue.length - 1] : dir;
+    if ((x === -last.x && y === -last.y) || (x === last.x && y === last.y) || queue.length > 2) return;
+    queue.push({ x, y });
+  }
+  function step() {
+    if (queue.length) dir = queue.shift();
+    const h = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (h.x < 0 || h.y < 0 || h.x >= N || h.y >= N || snake.some((s) => s.x === h.x && s.y === h.y)) return over();
+    snake.unshift(h);
+    if (h.x === food.x && h.y === food.y) { score++; $("#snS").textContent = score; food = place(); speed = Math.max(65, speed - 4); SFX.coin(); }
+    else snake.pop();
+    draw(); timer = setTimeout(step, speed);
+  }
+  function over() {
+    alive = false; SFX.del();
+    const best = score > G().snakeBest; if (best) { S.games.snakeBest = score; save(); }
+    const o = $("#snO"); o.innerHTML = `<b>GAME OVER</b><small>SCORE ${score}${best ? " · NEW BEST!" : ""}</small><button class="btn" id="snGo">PLAY AGAIN</button>`;
+    o.hidden = false; $("#snGo").onclick = go; cv.classList.add("shake"); setTimeout(() => cv.classList.remove("shake"), 300);
+  }
+  function go() { reset(); draw(); $("#snO").hidden = true; alive = true; clearTimeout(timer); timer = setTimeout(step, 300); }
+  reset(); draw(); $("#snGo").onclick = go;
+  document.querySelector(".dpad").addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b || !alive) return; const [x, y] = b.dataset.d.split(",").map(Number); turn(x, y); });
+  let sx = 0, sy = 0;
+  cv.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  cv.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  cv.addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18 || !alive) return;
+    Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy));
+  });
+  const key = (e) => { const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key]; if (m && alive) { e.preventDefault(); turn(...m); } };
+  addEventListener("keydown", key);
+  stopGame = () => { clearTimeout(timer); removeEventListener("keydown", key); };
+}
+
+/* ---------------- XO ---------------- */
+const XO = { mode: "cpu", level: "hard", board: Array(9).fill(""), turn: "X", score: { X: 0, O: 0, D: 0 }, done: false, first: "X" };
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const winner = (b) => { for (const l of LINES) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return { p: b[l[0]], l }; return b.every(Boolean) ? { p: "D", l: [] } : null; };
+function minimax(b, p) {
+  const w = winner(b); if (w) return { s: w.p === "O" ? 10 : w.p === "X" ? -10 : 0 };
+  let best = { s: p === "O" ? -99 : 99, i: -1 };
+  b.forEach((v, i) => { if (v) return; b[i] = p; const r = minimax(b, p === "O" ? "X" : "O"); b[i] = "";
+    if (p === "O" ? r.s > best.s : r.s < best.s) best = { s: r.s, i }; });
+  return best;
+}
+function xoView() {
+  after(xoPaint);
+  return `<section class="panel">${gHead("XO")}
+    <div class="tabs"><button class="${XO.mode === "cpu" ? "on" : ""}" data-xo="mode:cpu">VS CPU</button><button class="${XO.mode === "2p" ? "on" : ""}" data-xo="mode:2p">2 PLAYERS</button></div>
+    ${XO.mode === "cpu" ? `<div class="chips center" style="margin-bottom:14px"><button class="opt ${XO.level === "easy" ? "on" : ""}" data-xo="level:easy">EASY</button><button class="opt ${XO.level === "hard" ? "on" : ""}" data-xo="level:hard">IMPOSSIBLE</button></div>` : ""}
+    <div class="xoscore"><span class="x">X <b id="xoX">0</b></span><span>DRAW <b id="xoD">0</b></span><span class="o">O <b id="xoO">0</b></span></div>
+    <p class="gmsg" id="xoM"></p>
+    <div class="xoboard" id="xoB">${XO.board.map((_, i) => `<button data-c="${i}"></button>`).join("")}</div>
+    <div class="actions"><button class="btn ghost" data-xo="reset">RESET SCORE</button><button class="btn" data-xo="new">NEW ROUND</button></div>
+  </section>`;
+}
+function xoPaint() {
+  const B = $("#xoB"); if (!B) return;
+  const w = winner(XO.board);
+  B.querySelectorAll("button").forEach((b, i) => { b.textContent = XO.board[i]; b.className = (XO.board[i] || "").toLowerCase() + (w && w.l.includes(i) ? " win" : ""); b.disabled = !!XO.board[i] || XO.done; });
+  $("#xoX").textContent = XO.score.X; $("#xoO").textContent = XO.score.O; $("#xoD").textContent = XO.score.D;
+  const you = XO.mode === "cpu";
+  $("#xoM").textContent = w ? (w.p === "D" ? "DRAW!" : you ? (w.p === "X" ? "YOU WIN!" : "CPU WINS!") : `${w.p} WINS!`) : you ? (XO.turn === "X" ? "YOUR TURN (X)" : "CPU IS THINKING…") : `${XO.turn} TO PLAY`;
+}
+function xoPlay(i) {
+  if (XO.done || XO.board[i]) return;
+  XO.board[i] = XO.turn; SFX.tap();
+  const w = winner(XO.board);
+  if (w) { XO.done = true; XO.score[w.p]++; w.p === "D" ? SFX.err() : (XO.mode === "cpu" && w.p === "O" ? SFX.del() : SFX.ok()); return xoPaint(); }
+  XO.turn = XO.turn === "X" ? "O" : "X"; xoPaint();
+  if (XO.mode === "cpu" && XO.turn === "O") setTimeout(() => {
+    if (!$("#xoB") || XO.done) return;
+    const free = XO.board.map((v, k) => (v ? -1 : k)).filter((k) => k >= 0);
+    const smart = XO.level === "hard" || rnd(100) < 35;
+    xoPlay(smart ? minimax([...XO.board], "O").i : free[rnd(free.length)]);
+  }, 420);
+}
+function xoNew() {
+  XO.board = Array(9).fill(""); XO.done = false;
+  XO.first = XO.first === "X" ? "O" : "X"; XO.turn = XO.mode === "cpu" ? XO.first : XO.first;
+  xoPaint();
+  if (XO.mode === "cpu" && XO.turn === "O") { XO.turn = "O"; setTimeout(() => xoPlay(XO.level === "hard" ? [0, 2, 4, 6, 8][rnd(5)] : rnd(9)), 400); }
+}
+
+/* ---------------- CHOOSER ---------------- */
+let chMode = "one", chTeams = 2;
+function chooserView() {
+  const items = G().chooser;
+  return `<section class="panel">${gHead("CHOOSER")}
+    <div class="row" style="gap:8px"><div class="field" style="flex:1;margin:0"><input id="chIn" maxlength="30" placeholder="Add a name or idea"></div><button class="btn" data-ch="add" style="min-height:52px">ADD</button></div>
+    <div class="chips mt" id="chList">${items.map((t, i) => `<span class="opt on chitem">${esc(t)}<button data-ch="del" data-i="${i}" aria-label="Remove">×</button></span>`).join("") || `<p class="hint" style="margin:0">Add at least 2 things: people, places, activities, food…</p>`}</div>
+    ${items.length ? `<div class="row spread mt"><span class="label">${items.length} ITEMS</span><button class="btn small ghost" data-ch="clear">CLEAR ALL</button></div>` : ""}
+    <div class="tabs three mt"><button class="${chMode === "one" ? "on" : ""}" data-ch="mode:one">PICK ONE</button><button class="${chMode === "order" ? "on" : ""}" data-ch="mode:order">ORDER</button><button class="${chMode === "teams" ? "on" : ""}" data-ch="mode:teams">TEAMS</button></div>
+    ${chMode === "teams" ? `<div class="chips center" style="margin-bottom:14px">${[2, 3, 4].map((n) => `<button class="opt ${chTeams === n ? "on" : ""}" data-ch="teams:${n}">${n} TEAMS</button>`).join("")}</div>` : ""}
+    <div class="slot" id="chSlot"><span>?</span></div>
+    <div id="chRes"></div>
+    <button class="btn block mt big" data-ch="go">${chMode === "one" ? "SPIN!" : chMode === "order" ? "SHUFFLE!" : "MAKE TEAMS!"}</button>
+  </section>`;
+}
+function chooserGo() {
+  const items = G().chooser; if (items.length < 2) return toast("ADD 2 OR MORE");
+  const slot = $("#chSlot"), res = $("#chRes"); res.innerHTML = "";
+  const btn = document.querySelector('[data-ch="go"]'); btn.disabled = true;
+  const final = shuffle(items);
+  let n = 0, delay = 40; const total = 22;
+  const spin = () => {
+    if (!$("#chSlot")) return;
+    slot.innerHTML = `<span>${esc(items[rnd(items.length)])}</span>`; tone([[500 + n * 25, 0.03, "square", 0.03]]);
+    if (++n < total) { delay *= 1.12; setTimeout(spin, delay); return; }
+    btn.disabled = false; SFX.ok(); slot.classList.add("hit"); setTimeout(() => slot.classList.remove("hit"), 600);
+    if (chMode === "one") slot.innerHTML = `<span class="win">${esc(final[0])}</span>`;
+    else if (chMode === "order") { slot.innerHTML = `<span class="win">${esc(final[0])}</span>`; res.innerHTML = `<ol class="order">${final.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`; }
+    else {
+      const k = Math.min(chTeams, final.length), teams = Array.from({ length: k }, () => []);
+      final.forEach((t, i) => teams[i % k].push(t));
+      slot.innerHTML = `<span class="win">${k} TEAMS</span>`;
+      res.innerHTML = `<div class="teams">${teams.map((tm, i) => `<div><b>TEAM ${i + 1}</b>${tm.map((t) => `<span>${esc(t)}</span>`).join("")}</div>`).join("")}</div>`;
+    }
+  };
+  spin();
+}
+
+/* ---------------- MEMORY ---------------- */
+let memPlayers = 1;
+function memoryView() {
+  after(memStart);
+  return `<section class="panel">${gHead("MEMORY")}
+    <div class="tabs"><button class="${memPlayers === 1 ? "on" : ""}" data-mem="1">SOLO</button><button class="${memPlayers === 2 ? "on" : ""}" data-mem="2">2 PLAYERS</button></div>
+    <div class="row spread" id="memTop"></div>
+    <div class="memgrid" id="memG"></div>
+    <button class="btn block mt" data-mem="new">NEW GAME</button>
+  </section>`;
+}
+function memStart() {
+  const g = $("#memG"); if (!g) return;
+  const icons = [SPR.notes, SPR.owed, SPR.trips, SPR.salary, SPR.calendar, GSPR.heart, GSPR.star, GSPR.snake];
+  const deck = shuffle([...icons.keys(), ...icons.keys()]);
+  let open = [], found = 0, moves = 0, turn = 0, pts = [0, 0], lock = false;
+  const top = () => { $("#memTop").innerHTML = memPlayers === 1
+    ? `<span class="label">MOVES <b class="gnum">${moves}</b></span><span class="label">BEST <b class="gnum">${G().memoryBest || "-"}</b></span>`
+    : `<span class="label ${turn === 0 ? "turn" : ""}">P1 <b class="gnum">${pts[0]}</b></span><span class="label ${turn === 1 ? "turn" : ""}">P2 <b class="gnum">${pts[1]}</b></span>`; };
+  g.innerHTML = deck.map((k, i) => `<button class="card" data-i="${i}"><span class="back">?</span><span class="face">${icons[k]}</span></button>`).join("");
+  top();
+  g.onclick = (e) => {
+    const c = e.target.closest(".card"); if (!c || lock || c.classList.contains("up")) return;
+    c.classList.add("up"); open.push(c);
+    if (open.length < 2) return;
+    moves++; lock = true;
+    const [a, b] = open, same = deck[a.dataset.i] === deck[b.dataset.i];
+    setTimeout(() => {
+      if (same) { a.classList.add("done"); b.classList.add("done"); found++; pts[turn]++; SFX.coin(); }
+      else { a.classList.remove("up"); b.classList.remove("up"); turn = memPlayers === 2 ? 1 - turn : 0; }
+      open = []; lock = false; top();
+      if (found === 8) {
+        let msg;
+        if (memPlayers === 1) { const best = !G().memoryBest || moves < G().memoryBest; if (best) { S.games.memoryBest = moves; save(); } msg = `${moves} MOVES${best ? " · NEW BEST!" : ""}`; }
+        else msg = pts[0] === pts[1] ? "DRAW!" : `PLAYER ${pts[0] > pts[1] ? 1 : 2} WINS!`;
+        SFX.ok(); toast(msg); top();
+      }
+    }, same ? 250 : 750);
+  };
+}
+
+/* ---------------- REFLEX DUEL ---------------- */
+let rxMode = "duel";
+function reflexView() {
+  after(rxStart);
+  return `<section class="panel">${gHead("REFLEX")}
+    <div class="tabs"><button class="${rxMode === "solo" ? "on" : ""}" data-rx="solo">SOLO</button><button class="${rxMode === "duel" ? "on" : ""}" data-rx="duel">DUEL</button></div>
+    ${rxMode === "duel" ? `<p class="hint" style="margin:0 0 10px">Put the phone between you. Tap your side when it turns green. Too early = you lose.</p>
+      <div class="duel" id="rx"><button class="side top" data-p="1"><span>PLAYER 2</span></button><div class="mid" id="rxM">TAP START</div><button class="side" data-p="0"><span>PLAYER 1</span></button></div>
+      <div class="row spread mt"><span class="label">P1 <b class="gnum" id="rx0">0</b></span><button class="btn" id="rxGo">START</button><span class="label">P2 <b class="gnum" id="rx1">0</b></span></div>`
+    : `<p class="hint" style="margin:0 0 10px">Tap the box as soon as it turns green.</p>
+      <button class="solo" id="rx"><span id="rxM">TAP TO START</span></button>
+      <div class="row spread mt"><span class="label">LAST <b class="gnum" id="rxL">-</b></span><span class="label">BEST <b class="gnum">${G().reflexBest ? G().reflexBest + " MS" : "-"}</b></span></div>`}
+  </section>`;
+}
+function rxStart() {
+  const box = $("#rx"); if (!box) return;
+  let state = "idle", t0 = 0, timer = null; const pts = [0, 0];
+  const setM = (t) => { $("#rxM").textContent = t; };
+  const arm = () => { state = "wait"; box.className = box.className.replace(/ ?(go|wait|early)/g, "") + " wait"; setM("WAIT…"); timer = setTimeout(() => { state = "go"; t0 = performance.now(); box.className = box.className.replace(/ ?wait/g, "") + " go"; setM("TAP!"); tone([[1200, 0.08]]); }, 1500 + rnd(3500)); };
+  const end = (cls, msg) => { clearTimeout(timer); state = "idle"; box.className = box.className.replace(/ ?(go|wait)/g, "") + (cls ? " " + cls : ""); setM(msg); };
+  if (rxMode === "solo") {
+    box.onclick = () => {
+      if (state === "idle") return arm();
+      if (state === "wait") { SFX.err(); return end("early", "TOO EARLY! TAP TO RETRY"); }
+      const ms = Math.round(performance.now() - t0); $("#rxL").textContent = ms + " MS";
+      const best = !G().reflexBest || ms < G().reflexBest; if (best) { S.games.reflexBest = ms; save(); }
+      SFX.coin(); end("", `${ms} MS${best ? " · NEW BEST!" : ""} · TAP AGAIN`);
+    };
+  } else {
+    $("#rxGo").onclick = () => { if (state === "idle") arm(); };
+    box.addEventListener("pointerdown", (e) => {
+      const s = e.target.closest(".side"); if (!s || state === "idle") return;
+      const p = +s.dataset.p;
+      if (state === "wait") { pts[1 - p]++; SFX.err(); end("early", `P${p + 1} TOO EARLY · P${2 - p} SCORES`); }
+      else { pts[p]++; SFX.ok(); end("", `P${p + 1} WINS · ${Math.round(performance.now() - t0)} MS`); s.classList.add("hit"); setTimeout(() => s.classList.remove("hit"), 500); }
+      $("#rx0").textContent = pts[0]; $("#rx1").textContent = pts[1];
+    });
+  }
+  stopGame = () => clearTimeout(timer);
+}
+
+/* ---------------- HOT POTATO ---------------- */
+const CATS = ["A city in Morocco", "A football player", "A country", "A food or dish", "A car brand", "An animal", "A singer", "A movie or series", "Something in a kitchen", "A fruit or vegetable", "A job", "A sport", "A brand", "Something you take on a trip", "A word in French", "A color", "A body part", "Something at the beach", "A famous person", "Something in a car"];
+const LETTERS = "ABCDEFGHIJKLMNOPRSTW".split("");
+function potatoView() {
+  after(potStart);
+  return `<section class="panel">${gHead("HOT POTATO")}
+    <div class="potato" id="pot">
+      <div class="pcat" id="potC">READY?</div>
+      <div class="pbig" id="potB">${GSPR.potato}</div>
+      <p class="hint center" id="potH">Say a word that fits, then pass the phone. Whoever holds it at BOOM loses!</p>
+    </div>
+    <div class="actions"><button class="btn ghost" id="potNew">NEW CARD</button><button class="btn danger" id="potGo">START</button></div>
+  </section>`;
+}
+function potStart() {
+  if (!$("#pot")) return;
+  let running = false, tick = null, boom = null, start = 0, len = 0;
+  const card = () => { const c = CATS[rnd(CATS.length)]; const L = rnd(2) ? ` · STARTS WITH ${LETTERS[rnd(LETTERS.length)]}` : ""; $("#potC").textContent = (c + L).toUpperCase(); };
+  const stop = () => { running = false; clearTimeout(tick); clearTimeout(boom); };
+  const ticker = () => {
+    if (!running) return;
+    const left = 1 - (performance.now() - start) / len;
+    tone([[left > 0.3 ? 700 : 1000, 0.04, "square", 0.04]]);
+    $("#pot").classList.toggle("pulse");
+    tick = setTimeout(ticker, Math.max(110, 650 * left));
+  };
+  $("#potNew").onclick = () => { if (!running) card(); };
+  $("#potGo").onclick = () => {
+    if (running) return;
+    card(); running = true; start = performance.now(); len = 15000 + rnd(30000);
+    $("#pot").className = "potato live"; $("#potH").textContent = "Say a word, then PASS!"; $("#potGo").textContent = "…"; ticker();
+    boom = setTimeout(() => {
+      stop(); $("#pot").className = "potato boom"; $("#potC").textContent = "BOOM!"; $("#potH").textContent = "Whoever is holding the phone loses this round.";
+      tone([[120, 0.4, "sawtooth", 0.09], [70, 0.5, "sawtooth", 0.08]]); if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+      $("#potGo").textContent = "PLAY AGAIN";
+    }, len);
+  };
+  stopGame = stop;
+}
+
+/* game controls (delegated) */
+$("#app").addEventListener("click", (e) => {
+  const x = e.target.closest("[data-xo]"), c = e.target.closest("[data-c]"), ch = e.target.closest("[data-ch]"), m = e.target.closest("[data-mem]"), rx = e.target.closest("[data-rx]");
+  if (c && c.closest("#xoB")) return xoPlay(+c.dataset.c);
+  if (x) {
+    const [k, v] = x.dataset.xo.split(":");
+    if (k === "mode") { XO.mode = v; XO.score = { X: 0, O: 0, D: 0 }; XO.first = "O"; render(); return xoNew(); }
+    if (k === "level") { XO.level = v; render(); return; }
+    if (k === "reset") { XO.score = { X: 0, O: 0, D: 0 }; return xoPaint(); }
+    if (k === "new") return xoNew();
+  }
+  if (ch) {
+    const [k, v] = ch.dataset.ch.split(":");
+    if (k === "add") { const val = $("#chIn").value.trim(); if (!val) return; G().chooser.push(val); save(); render(); return after(() => $("#chIn") && $("#chIn").focus()); }
+    if (k === "del") { G().chooser.splice(+ch.dataset.i, 1); save(); return render(); }
+    if (k === "clear") return confirmBox("Clear the list?", () => { G().chooser = []; S.games.chooser = []; save(); render(); });
+    if (k === "mode") { chMode = v; return render(); }
+    if (k === "teams") { chTeams = +v; return render(); }
+    if (k === "go") return chooserGo();
+  }
+  if (m) { if (m.dataset.mem === "new") return memStart(); memPlayers = +m.dataset.mem; return render(); }
+  if (rx) { rxMode = rx.dataset.rx; return render(); }
+});
+$("#app").addEventListener("keydown", (e) => { if (e.target.id === "chIn" && e.key === "Enter") document.querySelector('[data-ch="add"]').click(); });
+
 /* SETTINGS — theme, background, sound, name, PIN lock, currency, backup */
 const PR = window.QL.prefs;
 const savePrefs = () => { window.QL.save(); CUR = PR.currency || "MAD"; };
@@ -883,6 +1331,7 @@ app.addEventListener("change", (e) => {
 /* ---------- router ---------- */
 function paintUser() { $("#userName").textContent = (S.name || "PLAYER").toUpperCase().slice(0, 10); }
 function render() {
+  if (stopGame) { stopGame(); stopGame = null; }
   const [, route = "", arg] = (location.hash || "#/").split("/");
   const v = views[route] || views.home;
   app.innerHTML = v(arg);
