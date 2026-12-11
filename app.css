@@ -469,7 +469,8 @@ body{overflow-x:clip}
 .bills{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .coins{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;justify-items:center}
 .cbtn{position:relative;background:none;border:0;padding:0;width:100%;touch-action:manipulation}
-.cbtn .money{display:block;width:100%;height:auto;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 var(--line))}
+.cbtn .money{display:block;width:100%;height:auto;image-rendering:pixelated;-webkit-user-drag:none;user-select:none}
+.cbtn svg.money{filter:drop-shadow(3px 3px 0 var(--line))}
 .coins .cbtn{max-width:96px}
 .cbtn:active .money{transform:translate(2px,2px);filter:none}
 .cbtn.hit .money{animation:pop .25s}
