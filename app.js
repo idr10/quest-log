@@ -311,7 +311,7 @@ const MONEY = (() => {
     return `<svg class="money" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
   };
   const img = (f, w, h) => `<img class="money" src="img/${f}.png" width="${w}" height="${h}" alt="" draggable="false">`;
-  const m = {}; [20, 50, 100, 200].forEach((v) => (m[v] = img("b" + v, 360, 176))); [5, 10].forEach((v) => (m[v] = img("c" + v, 220, 227))); m[1] = coin(1);
+  const m = {}; [20, 50, 100, 200].forEach((v) => (m[v] = img("b" + v, 360, 176))); [1, 5, 10].forEach((v) => (m[v] = img("c" + v, 220, 227)));
   return m;
 })();
 const cashOK = () => /^(MAD|DH)$/.test(CUR);
