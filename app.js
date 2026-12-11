@@ -1,4 +1,4 @@
-/* QUEST.log — a retro personal life tracker. All data stays in this device's localStorage. */
+/* DAILY.exe — a retro personal life tracker. All data stays in this device's localStorage. */
 (() => {
 "use strict";
 
@@ -393,7 +393,7 @@ views.trips = (id) => {
     ${list.length ? `<div class="list">${list.map((t) => { const r = tripCalc(t); return `
       <a class="item" href="#/trips/${t.id}"><div style="flex:1;min-width:0"><div class="name">${esc(t.name)}</div>
         <div class="meta">${t.members.length} PEOPLE · SPENT ${fmt2(r.spent)}</div></div><span class="chev">›</span></a>`; }).join("")}</div>`
-      : `<div class="empty mt"><b>NO TRIPS YET</b>Add the people, the money each one put in and what you spent. QUEST.log tells everyone who pays whom.</div>`}
+      : `<div class="empty mt"><b>NO TRIPS YET</b>Add the people, the money each one put in and what you spent. DAILY.exe tells everyone who pays whom.</div>`}
   </section>`;
 };
 
@@ -571,7 +571,7 @@ function holderForm(t) {
   });
 }
 async function shareTrip(t) {
-  const r = tripCalc(t), L = [`${t.name.toUpperCase()} · QUEST.log`, ``,
+  const r = tripCalc(t), L = [`${t.name.toUpperCase()} · DAILY.exe`, ``,
     `Money in: ${fmt2(r.potIn)}`, `Spent: ${fmt2(r.spent)}`, `Pot left: ${fmt2(r.potLeft)}`, ``];
   t.members.forEach((m) => { const v = r.net[m.id] - (t.holder === m.id ? r.potLeft : 0); L.push(`${m.name}: gave ${fmt2(r.gave[m.id])}, share ${fmt2(r.share[m.id])} → ${v > 0.004 ? "gets back " + fmt2(v) : v < -0.004 ? "must add " + fmt2(-v) : "square"}`); });
   if (r.moves.length) { L.push("", "Who pays whom:"); r.moves.forEach((mv) => L.push(`${mName(t, mv.from)} → ${mName(t, mv.to)}: ${fmt2(mv.amount)}`)); }
@@ -1136,7 +1136,7 @@ views.settings = (sub) => {
       ${row("s:backup", RI.disk, "BACKUP", "Save or restore your data")}
       ${row("s:erase", RI.bomb, "ERASE EVERYTHING", "Start a new game", `<span class="chev">›</span>`, "danger")}
     </div>
-    <p class="ver">QUEST.log v2 · your data stays on this phone</p>
+    <p class="ver">DAILY.exe v2 · your data stays on this phone</p>
   </section>`;
 };
 function themePage() {
@@ -1197,7 +1197,7 @@ function pinSetup() {
 function lockScreen() {
   if (!PR.pin || $("#lock")) return;
   const el = document.createElement("div"); el.id = "lock";
-  const k = keypad("QUEST.log", "ENTER PIN", async (c, root) => {
+  const k = keypad("DAILY.exe", "ENTER PIN", async (c, root) => {
     if (await hashPin(c) === PR.pin) { el.remove(); SFX.ok(); } else shake(root);
   }, `<button class="forgot" data-forgot>FORGOT PIN?</button>`);
   el.innerHTML = `<div class="lockbox">${k.html}</div>`;
@@ -1237,7 +1237,7 @@ function backupForm() {
     s.querySelector("[data-exp]").onclick = () => {
       const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
       const u = URL.createObjectURL(blob), l = document.createElement("a");
-      l.href = u; l.download = `questlog-backup-${today()}.json`; document.body.appendChild(l); l.click(); l.remove();
+      l.href = u; l.download = `daily-backup-${today()}.json`; document.body.appendChild(l); l.click(); l.remove();
       setTimeout(() => URL.revokeObjectURL(u), 2000); toast("SAVED");
     };
     s.querySelector("#imp").onchange = (e) => {
@@ -1312,7 +1312,7 @@ app.addEventListener("click", (e) => {
     case "export": {
       const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
       const u = URL.createObjectURL(blob), l = document.createElement("a");
-      l.href = u; l.download = `questlog-backup-${today()}.json`; document.body.appendChild(l); l.click(); l.remove();
+      l.href = u; l.download = `daily-backup-${today()}.json`; document.body.appendChild(l); l.click(); l.remove();
       setTimeout(() => URL.revokeObjectURL(u), 2000); return toast("EXPORTED");
     }
     case "reset": return confirmBox("This erases all notes, money, salary and events on this device.", () => { S = blank(); save(); paintUser(); location.hash = "#/"; render(); toast("ERASED"); });
@@ -1337,7 +1337,7 @@ function render() {
   app.innerHTML = v(arg);
   app.classList.toggle("center", v === views.home);
   document.body.classList.toggle("is-home", v === views.home);
-  document.title = route ? `${route.toUpperCase()} · QUEST.log` : "QUEST.log";
+  document.title = route ? `${route.toUpperCase()} · DAILY.exe` : "DAILY.exe";
   drawer.querySelectorAll("a").forEach((l) => l.classList.toggle("on", l.getAttribute("href") === `#/${route}`));
 }
 window.addEventListener("hashchange", () => { closeModal(); setMenu(false); render(); window.scrollTo(0, 0); });

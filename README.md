@@ -1,6 +1,6 @@
-# QUEST.log
+# DAILY.exe
 
-A retro 8-bit life tracker that installs on your iPhone like an app.
+A retro 8-bit daily app that installs on your iPhone like an app.
 
 - **Notes**: quick notes
 - **Owed**: who owes you money and who you owe (MAD)
