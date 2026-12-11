@@ -1117,6 +1117,7 @@ const RI = {
   coin: svgI("M3 1h4v1h1v1h1v4H8v1H7v1H3V8H2V7H1V3h1V2h1zm1 2v4h2V3z"),
   disk: svgI("M1 1h7l1 1v7H1zm2 1v2h4V2zM3 6v2h4V6z"),
   bomb: svgI("M7 0h2v1H8v1H7zM4 2h3v1h1v1h1v4H8v1H7v1H3V9H2V8H1V4h1V3h2z"),
+  lang: svgI("M1 1h8v6H6v1H5v1H4V7H1zm2 2v1h4V3zm0 2v1h3V5z"),
   info: svgI("M4 1h2v2H4zM3 4h3v4h1v1H3V8h1V5H3z"),
 };
 const row = (act, icon, title, sub, right = `<span class="chev">›</span>`, cls = "") =>
@@ -1137,6 +1138,7 @@ views.settings = (sub) => {
       ${row("", RI.sound, "SOUND", "8-bit beeps on this device", `<span class="toggle" role="group"><button class="${PR.sound ? "on" : ""}" data-act="s:sound" data-v="1">ON</button><button class="${PR.sound ? "" : "on"}" data-act="s:sound" data-v="0">OFF</button></span>`, "static")}
       ${row("s:name", RI.user, "USERNAME", esc(S.name || "PLAYER"))}
       ${row("s:pin", RI.lock, "PIN LOCK", PR.pin ? "On · asks for your PIN" : "Off · hide the app behind a PIN")}
+      ${row("s:lang", RI.lang, "LANGUAGE", PR.lang === "darija" ? "DARIJA" : "ENGLISH")}
       ${row("s:cur", RI.coin, "CURRENCY", CUR)}
       ${row("s:backup", RI.disk, "BACKUP", "Save or restore your data")}
       ${row("s:erase", RI.bomb, "ERASE EVERYTHING", "Start a new game", `<span class="chev">›</span>`, "danger")}
@@ -1288,6 +1290,12 @@ $("#app").addEventListener("click", (e) => {
     case "s:bg": PR.bg = el.dataset.v; savePrefs(); render(); return SFX.ok();
     case "s:name": return nameForm();
     case "s:pin": return pinSetup();
+    case "s:lang": return openModal(`<h3>LANGUAGE</h3>
+      <div class="tabs" id="lgT"><button data-l="en" class="${PR.lang === "darija" ? "" : "on"}">ENGLISH</button><button data-l="darija" class="${PR.lang === "darija" ? "on" : ""}">DARIJA</button></div>
+      <div class="actions"><button class="btn ghost" data-x>CLOSE</button></div>`, (m) => {
+      m.querySelector("[data-x]").onclick = closeModal;
+      m.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { if ((PR.lang || "en") === b.dataset.l) return closeModal(); PR.lang = b.dataset.l; savePrefs(); location.reload(); }));
+    });
     case "s:cur": return currencyForm();
     case "s:backup": return backupForm();
     case "s:erase": return confirmBox("This erases all notes, money, trips, salary and events on this device. It can't be undone.", () => { S = blank(); save(); paintUser(); location.hash = "#/"; render(); SFX.del(); toast("ERASED"); });
