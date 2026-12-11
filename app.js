@@ -8,7 +8,7 @@ const blank = () => ({ name: "", notes: [], debts: [], salary: { amount: 0, payd
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch { S = blank(); }
 S.salary = Object.assign(blank().salary, S.salary || {});
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); if (!save.q) { save.q = 1; queueMicrotask(() => { save.q = 0; checkAch(); }); } };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /* ---------- helpers ---------- */
@@ -24,10 +24,12 @@ const toDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) ? n
 const shortDate = (s) => { const d = toDate(s); return `${pad(d.getDate())} ${MONTHS[d.getMonth()]}`; };
 const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
 
-function toast(msg) {
-  try { /^(ENTER|PICK|BAD|CAN|NAME|ADD PEOPLE|PAID AN)/.test(msg) ? SFX.err() : /DELETED|ERASED|REMOVED/.test(msg) ? SFX.del() : /^\+/.test(msg) ? SFX.coin() : SFX.ok(); } catch {}
+function toast(msg, pri) {
+  if (!pri && toast._pri > Date.now()) return;
+  if (pri) toast._pri = Date.now() + 2400;
+  try { /^(ENTER|PICK|BAD|CAN|NAME|ADD PEOPLE|PAID AN)/.test(msg) ? SFX.err() : /LEVEL UP|UNLOCKED|PERFECT|REACHED/.test(msg) ? SFX.win() : /DELETED|ERASED|REMOVED/.test(msg) ? SFX.del() : /^\+/.test(msg) ? SFX.coin() : SFX.ok(); } catch {}
   const t = $("#toast"); t.textContent = msg; t.classList.add("on");
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 1600);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), pri ? 2400 : 1600);
 }
 
 /* ---------- pixel sprites (drawn as SVG from tiny grids) ---------- */
@@ -154,19 +156,26 @@ const head = (title, extra = "") => `<div class="phead"><a class="hbtn" href="#/
 
 views.home = () => {
   const inn = debtTotals("in").total, out = debtTotals("out").total;
-  const c = cycle();
+  const c = cycle(), lv = lvl();
   const up = S.events.filter((e) => e.date >= today()).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
+  const Q = S.quests.list, qd = (S.quests.log[today()] || []).filter((id) => Q.some((q) => q.id === id)).length;
+  const open = S.lists.reduce((a, l) => a + l.items.filter((i) => !i.done).length, 0);
+  const saved = S.goals.reduce((a, g) => a + gSaved(g), 0);
   const tile = (href, spr, title, sub) => `<a class="tile" href="${href}">${spr}<h2>${title}</h2><small>${sub}</small></a>`;
   return `
     <section class="hero"><p class="press blink">PRESS START</p>
-    <h1 class="hello">HI, ${esc((S.name || "PLAYER").toUpperCase())}</h1></section>
+    <h1 class="hello">HI, ${esc((S.name || "PLAYER").toUpperCase())}</h1>
+    <a class="lvbar" href="#/player"><b>LV ${lv.L}</b><span class="hp"><i style="width:${lv.pct}%"></i></span><span>${lv.into}/${lv.need} XP</span></a></section>
     <div class="grid">
-      ${tile("#/notes", SPR.notes, "NOTES", `${S.notes.length} NOTE${S.notes.length === 1 ? "" : "S"}`)}
-      ${tile("#/owed", SPR.owed, "OWED", inn || out ? `+${fmt(inn)} · -${fmt(out)}` : "ALL CLEAR")}
-      ${tile("#/trips", SPR.trips, "TRIPS", (S.trips || []).length ? `${S.trips.length} TRIP${S.trips.length === 1 ? "" : "S"}` : "SPLIT COSTS")}
+      ${tile("#/quests", SPR.quests, "QUESTS", Q.length ? `${qd}/${Q.length} TODAY` : "START HERE")}
+      ${tile("#/lists", SPR.lists, "LISTS", S.lists.length ? `${open} TO DO` : "TO-DO · SHOP")}
+      ${tile("#/notes", SPR.notes, "NOTES", plural(S.notes.length, "NOTE"))}
+      ${tile("#/owed", SPR.owed, "OWED", inn && out ? `+${Math.round(inn)} / -${Math.round(out)}` : inn ? `+${fmt(inn)}` : out ? `-${fmt(out)}` : "ALL CLEAR")}
+      ${tile("#/goals", SPR.goals, "GOALS", S.goals.length ? `${fmt(saved)}` : "SAVE UP")}
+      ${tile("#/salary", SPR.salary, "SALARY", S.salary.amount ? `${fmt(c.left)} LEFT` : "SET UP")}
+      ${tile("#/trips", SPR.trips, "TRIPS", (S.trips || []).length ? plural(S.trips.length, "TRIP") : "SPLIT COSTS")}
+      ${tile("#/calendar", SPR.calendar, "CALENDAR", up ? shortDate(up.date) : "NO EVENTS")}
       ${tile("#/games", GSPR.pad, "GAMES", "6 GAMES")}
-      ${tile("#/salary", SPR.salary, "SALARY", S.salary.amount ? `${fmt(c.left)} LEFT · ${c.days}D` : "SET UP")}
-      ${tile("#/calendar", SPR.calendar, "CALENDAR", up ? `${shortDate(up.date)} · ${esc(up.title)}` : "NO EVENTS")}
     </div>`;
 };
 
@@ -1328,6 +1337,371 @@ app.addEventListener("change", (e) => {
   r.readAsText(e.target.files[0]);
 });
 
+/* ================= LISTS · GOALS · QUESTS · PLAYER (XP, levels, achievements) ================= */
+S.lists = S.lists || []; S.goals = S.goals || [];
+S.quests = Object.assign({ list: [], log: {}, perfect: {} }, S.quests || {});
+S.stats = Object.assign({ checked: 0 }, S.stats || {});
+S.ach = S.ach || {}; S.xp = S.xp || 0;
+SFX.win = () => tone([[523, 0.08], [659, 0.08], [784, 0.08], [1047, 0.22]]);
+
+Object.assign(SPR, {
+  lists: sprite([
+    "....kkkk....",
+    "..kkwwwwkk..",
+    ".kookkkkook.",
+    ".kowwwwwwok.",
+    ".kowwmwkkok.",
+    ".kommwwwwok.",
+    ".kowwwwwwok.",
+    ".kowwmwkkok.",
+    ".kommwwwwok.",
+    ".kowwwwwwok.",
+    ".kooooooook.",
+    ".kkkkkkkkkk."]),
+  cart: sprite([
+    "k...........",
+    "kk..........",
+    ".kkkkkkkkkkk",
+    ".kwwwwwwwwk.",
+    ".kwswswswwk.",
+    "..kwwwwwwk..",
+    "..kkkkkkkk..",
+    "..k.........",
+    "..kkkkkkkk..",
+    "...kk..kk...",
+    "...kk..kk...",
+    "............"]),
+  goals: sprite([
+    "......kk....",
+    ".....kyyk...",
+    "......kk....",
+    "..kkkkkkkk..",
+    ".kppppppppk.",
+    "kpkpppppppdk",
+    "kppppppppppk",
+    "kppppppppdpk",
+    ".kppppppppk.",
+    "..kpk..kpk..",
+    "..kk....kk..",
+    "............"]),
+  quests: sprite([
+    "..........kk",
+    ".........kwk",
+    "........kwwk",
+    ".......kwwk.",
+    "......kwwk..",
+    ".kk..kwwk...",
+    ".kyk.kwk....",
+    "..kykwk.....",
+    "...kyk......",
+    "..kokyk.....",
+    ".kok.kyk....",
+    ".kk...kk...."]),
+  trophy: sprite([
+    "..kkkkkkkk..",
+    "kkkywyyyykkk",
+    "k.kywyyyyk.k",
+    "k.kywyyyyk.k",
+    ".kkyyyyyykk.",
+    "...kyyyyk...",
+    "....kyyk....",
+    ".....kk.....",
+    "....kyyk....",
+    "...kkkkkk...",
+    "...kooook...",
+    "...kkkkkk..."]),
+});
+
+const subHead = (href, label, title) => `<div class="phead"><a class="btn small back" href="${href}"><i class="tri"></i>${label}</a><h1>${title}</h1></div>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "S"}`;
+
+/* ---------- XP & levels ---------- */
+const TITLES = ["NOOB", "ROOKIE", "SCOUT", "EXPLORER", "ADVENTURER", "KNIGHT", "HERO", "CHAMPION", "MASTER", "LEGEND", "MYTHIC"];
+function lvl(xp = S.xp) {
+  let L = 1, base = 0, need = 100;
+  while (xp >= base + need) { base += need; L++; need = 100 + (L - 1) * 50; }
+  return { L, into: xp - base, need, pct: Math.round(((xp - base) / need) * 100), title: TITLES[Math.min(Math.floor((L - 1) / 2), TITLES.length - 1)] };
+}
+function floatXP(el, n) {
+  if (!el || !n) return;
+  const r = el.getBoundingClientRect(), f = document.createElement("span");
+  f.className = "xpf" + (n < 0 ? " neg" : ""); f.textContent = `${n > 0 ? "+" : ""}${n} XP`;
+  f.style.left = r.left + r.width / 2 + "px"; f.style.top = r.top + "px";
+  document.body.appendChild(f); setTimeout(() => f.remove(), 900);
+}
+function addXP(n, el) {
+  const before = lvl().L;
+  S.xp = Math.max(0, S.xp + n); floatXP(el, n);
+  const after = lvl();
+  if (after.L > before) setTimeout(() => toast(`LEVEL UP! LV ${after.L} · ${after.title}`, true), 250);
+}
+
+/* ---------- streaks ---------- */
+const doneOn = (d) => (S.quests.log[d] || []).length;
+const dayShift = (s, k) => { const d = toDate(s); d.setDate(d.getDate() + k); return iso(d); };
+function streak() {
+  let d = today(); if (!doneOn(d)) d = dayShift(d, -1);
+  let n = 0; while (doneOn(d)) { n++; d = dayShift(d, -1); }
+  return n;
+}
+function bestStreak() {
+  const days = Object.keys(S.quests.log).filter(doneOn).sort();
+  let best = 0, run = 0, prev = "";
+  days.forEach((d) => { run = prev && dayShift(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  return best;
+}
+const questsDone = () => Object.values(S.quests.log).reduce((a, v) => a + v.length, 0);
+
+/* ---------- achievements ---------- */
+const ACH = [
+  ["q1", "FIRST QUEST", "Complete a quest", () => questsDone() >= 1],
+  ["perfect", "PERFECT DAY", "Finish all quests in a day", () => Object.keys(S.quests.perfect).length >= 1],
+  ["s3", "ON FIRE", "3-day streak", () => bestStreak() >= 3],
+  ["s7", "UNSTOPPABLE", "7-day streak", () => bestStreak() >= 7],
+  ["s30", "MACHINE", "30-day streak", () => bestStreak() >= 30],
+  ["q100", "GRINDER", "Complete 100 quests", () => questsDone() >= 100],
+  ["l5", "LEVEL 5", "Reach level 5", () => lvl().L >= 5],
+  ["l10", "LEVEL 10", "Reach level 10", () => lvl().L >= 10],
+  ["list1", "LIST MAKER", "Make your first list", () => S.lists.length >= 1],
+  ["check50", "GET IT DONE", "Tick off 50 list items", () => S.stats.checked >= 50],
+  ["save1", "PIGGY BANK", "Put money in a goal", () => S.goals.some((g) => g.deps.some((d) => d.a > 0))],
+  ["goal1", "GOAL!", "Reach a savings goal", () => S.goals.some((g) => g.won)],
+  ["trip1", "TRAVELER", "Plan a trip", () => (S.trips || []).length >= 1],
+  ["notes10", "WRITER", "Write 10 notes", () => S.notes.length >= 10],
+  ["snake20", "SNAKE CHARMER", "Score 20 in Snake", () => ((S.games || {}).snakeBest || 0) >= 20],
+  ["reflex", "LIGHTNING", "Reflex under 250 MS", () => { const b = (S.games || {}).reflexBest; return b > 0 && b < 250; }],
+];
+function checkAch() {
+  const fresh = [];
+  for (let pass = 0; pass < 3; pass++) {
+    let any = false;
+    ACH.forEach(([k, n, , test]) => { if (!S.ach[k] && test()) { S.ach[k] = today(); fresh.push(n); addXP(50); any = true; } });
+    if (!any) break;
+  }
+  if (!fresh.length) return;
+  localStorage.setItem(KEY, JSON.stringify(S));
+  toast(fresh.length === 1 ? `UNLOCKED: ${fresh[0]} · +50 XP` : `UNLOCKED ${fresh.length} ACHIEVEMENTS!`, true);
+}
+
+/* ---------- LISTS ---------- */
+const SHOP = ["BREAD", "MILK", "EGGS", "WATER", "TEA", "SUGAR", "OIL", "FRUIT", "VEGGIES", "CHICKEN", "RICE", "CHEESE"];
+views.lists = (id) => {
+  if (id) return listView(id);
+  const L = S.lists;
+  return `<section class="panel">${head("LISTS")}
+    <div class="row spread"><span class="label">${plural(L.length, "LIST")}</span><button class="btn small" data-do="list:new">+ NEW LIST</button></div>
+    ${L.length ? `<div class="list">${L.map((l) => { const d = l.items.filter((i) => i.done).length; return `
+      <a class="item" href="#/lists/${l.id}"><span class="licon">${l.kind === "shop" ? SPR.cart : SPR.lists}</span>
+        <div style="flex:1;min-width:0"><div class="name">${esc(l.name)}</div><div class="meta">${l.kind === "shop" ? "SHOPPING" : "TO-DO"} · ${d}/${l.items.length} DONE</div></div><span class="chev">›</span></a>`; }).join("")}</div>`
+      : `<div class="empty mt"><b>NO LISTS YET</b>Make a to-do list or a shopping list.<br>Every item you tick gives you XP.<br><button class="btn" data-do="list:new">+ NEW LIST</button></div>`}
+  </section>`;
+};
+function listView(id) {
+  const l = S.lists.find((x) => x.id === id);
+  if (!l) return `<section class="panel">${subHead("#/lists", "LISTS", "LIST")}<div class="empty">This list was deleted.</div></section>`;
+  const shop = l.kind === "shop", todo = l.items.filter((i) => !i.done), done = l.items.filter((i) => i.done);
+  const pct = l.items.length ? Math.round((done.length / l.items.length) * 100) : 0;
+  return `<section class="panel">${subHead("#/lists", "LISTS", esc(l.name.toUpperCase()))}
+    <div class="row" style="gap:8px"><div class="field" style="flex:1;margin:0"><input id="liIn" maxlength="60" enterkeyhint="done" placeholder="${shop ? "Add an item" : "Add a task"}"></div>
+      <button class="btn" data-do="li:add" style="min-height:52px;flex:none">ADD</button></div>
+    ${shop ? `<div class="chips quick mt">${SHOP.map((s) => `<button class="opt" data-do="li:quick" data-t="${s}">+ ${s}</button>`).join("")}</div>` : ""}
+    <div class="row spread mt"><span class="label">${done.length}/${l.items.length} DONE</span><span class="label">${pct}%</span></div>
+    <div class="hp"><i style="width:${pct}%"></i></div>
+    <div class="list">${[...todo, ...done].map((i) => `
+      <div class="item check ${i.done ? "done" : ""}"><button class="cbox" data-do="li:tick" data-i="${i.id}" aria-label="${i.done ? "Untick" : "Tick"}"><i></i></button>
+        <span class="name wrap">${esc(i.text)}</span><button class="x" data-do="li:del" data-i="${i.id}" aria-label="Delete">×</button></div>`).join("") || `<div class="empty">Empty. Add something above.</div>`}</div>
+    ${done.length ? `<div class="actions"><button class="btn small ghost" data-do="li:clear">CLEAR TICKED</button>${shop ? `<button class="btn small ghost" data-do="li:reset">UNTICK ALL</button>` : ""}</div>` : ""}
+    <div class="foot"><button class="btn small ghost" data-do="list:rename">RENAME</button><button class="btn small danger" data-do="list:del">DELETE LIST</button></div>
+  </section>`;
+}
+function listForm(l) {
+  let kind = l ? l.kind : "todo";
+  openModal(`<h3>${l ? "RENAME LIST" : "NEW LIST"}</h3>
+    ${l ? "" : `<div class="tabs" id="lk"><button data-k="todo" class="on">TO-DO</button><button data-k="shop">SHOPPING</button></div>`}
+    <div class="field"><span class="label">Name</span><input id="ln" maxlength="30" value="${l ? esc(l.name) : ""}" placeholder="List name"></div>
+    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>${l ? "SAVE" : "CREATE"}</button></div>`, (s) => {
+    s.querySelectorAll("#lk button").forEach((b) => (b.onclick = () => { kind = b.dataset.k; s.querySelectorAll("#lk button").forEach((x) => x.classList.toggle("on", x === b)); }));
+    s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector("[data-ok]").onclick = () => {
+      const name = $("#ln").value.trim() || (kind === "shop" ? "Shopping" : "To-do");
+      if (l) { l.name = name; save(); closeModal(); render(); return toast("SAVED"); }
+      const n = { id: uid(), name, kind, items: [] }; S.lists.unshift(n); save(); closeModal(); location.hash = `#/lists/${n.id}`;
+    };
+  }, "#ln");
+}
+
+/* ---------- GOALS ---------- */
+const gSaved = (g) => g.deps.reduce((a, d) => a + d.a, 0);
+views.goals = (id) => {
+  if (id) return goalView(id);
+  const G = S.goals, tot = G.reduce((a, g) => a + gSaved(g), 0);
+  return `<section class="panel">${head("GOALS")}
+    <div class="row spread"><div><div class="big">${fmt(tot)}</div><div class="label">SAVED IN ${plural(G.length, "GOAL")}</div></div><button class="btn small" data-do="goal:new">+ NEW GOAL</button></div>
+    ${G.length ? `<div class="glist">${G.map((g) => { const s = gSaved(g), p = g.target ? Math.min(100, Math.round((s / g.target) * 100)) : 0; return `
+      <a class="gcard ${g.won ? "won" : ""}" href="#/goals/${g.id}"><div class="row spread"><b>${esc(g.name.toUpperCase())}</b><span class="label">${p}%</span></div>
+        <div class="hp"><i style="width:${p}%"></i></div><div class="label">${fmt(s)} / ${fmt(g.target)}${g.won ? " · DONE!" : ""}</div></a>`; }).join("")}</div>`
+      : `<div class="empty mt"><b>NO GOALS YET</b>Saving for a phone, a car, a trip?<br>Set a target and fill the bar.<br><button class="btn" data-do="goal:new">+ NEW GOAL</button></div>`}
+  </section>`;
+};
+function goalView(id) {
+  const g = S.goals.find((x) => x.id === id);
+  if (!g) return `<section class="panel">${subHead("#/goals", "GOALS", "GOAL")}<div class="empty">This goal was deleted.</div></section>`;
+  const s = gSaved(g), left = Math.max(0, g.target - s), p = g.target ? Math.min(100, Math.round((s / g.target) * 100)) : 0;
+  let plan = "";
+  if (g.deadline && left > 0) {
+    const days = Math.round((toDate(g.deadline) - toDate(today())) / 864e5);
+    plan = days > 0 ? `<div class="stats mt"><div><span class="label">DAYS LEFT</span><b>${days}</b></div><div><span class="label">PER ${days > 60 ? "MONTH" : "WEEK"}</span><b>${fmt(left / Math.max(1, days > 60 ? days / 30.4 : days / 7))}</b></div></div>`
+      : `<p class="warn mt">The deadline has passed. Pick a new date in EDIT.</p>`;
+  }
+  return `<section class="panel">${subHead("#/goals", "GOALS", esc(g.name.toUpperCase()))}
+    <div class="center"><div class="big">${fmt(s)}</div><div class="label">OF ${fmt(g.target)} · ${p}%</div></div>
+    <div class="hp big-hp ${g.won ? "" : ""}"><i style="width:${p}%"></i></div>
+    <div class="label center">${left > 0 ? `${fmt(left)} TO GO` : "GOAL REACHED!"}${g.deadline ? ` · BY ${shortDate(g.deadline)}` : ""}</div>
+    ${plan}
+    <div class="bigbtns"><button class="btn" data-do="goal:add">+ ADD MONEY</button><button class="btn ghost" data-do="goal:take">- TAKE OUT</button></div>
+    <div class="label mt">History</div>
+    <div class="list">${[...g.deps].reverse().map((d) => `<div class="item"><div style="flex:1"><div class="name">${d.a < 0 ? "TOOK OUT" : "ADDED"}</div><div class="meta">${shortDate(d.date)}</div></div>
+      <span class="amt ${d.a < 0 ? "neg" : ""}">${d.a < 0 ? "-" : "+"}${fmt(Math.abs(d.a))}</span><button class="x" data-do="goal:deldep" data-i="${d.id}" aria-label="Delete">×</button></div>`).join("") || `<div class="empty">Nothing saved yet.</div>`}</div>
+    <div class="foot"><button class="btn small ghost" data-do="goal:edit">EDIT</button><button class="btn small danger" data-do="goal:del">DELETE GOAL</button></div>
+  </section>`;
+}
+function goalForm(g) {
+  openModal(`<h3>${g ? "EDIT GOAL" : "NEW GOAL"}</h3>
+    <div class="field"><span class="label">What are you saving for?</span><input id="gn" maxlength="30" value="${g ? esc(g.name) : ""}" placeholder="Goal name"></div>
+    <div class="field"><span class="label">Target (${CUR})</span><input id="gt" class="amount" inputmode="decimal" value="${g ? g.target : ""}" placeholder="0"></div>
+    ${g ? "" : `<div class="field"><span class="label">Already saved (optional)</span><input id="gs" inputmode="decimal" placeholder="0"></div>`}
+    <div class="field"><span class="label">Deadline (optional)</span><input id="gd" type="date" value="${g ? g.deadline || "" : ""}"></div>
+    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>SAVE</button></div>`, (s) => {
+    s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector("[data-ok]").onclick = () => {
+      const name = $("#gn").value.trim(), target = num($("#gt").value);
+      if (!name || target <= 0) return toast("NAME + AMOUNT");
+      if (g) { Object.assign(g, { name, target, deadline: $("#gd").value }); g.won = g.won && gSaved(g) >= target; save(); closeModal(); render(); return toast("SAVED"); }
+      const n = { id: uid(), name, target, deadline: $("#gd").value, deps: [], won: false };
+      const start = num($("#gs").value); if (start > 0) n.deps.push({ id: uid(), a: start, date: today() });
+      S.goals.unshift(n); goalWin(n); save(); closeModal(); location.hash = `#/goals/${n.id}`;
+    };
+  }, "#gn");
+}
+function goalWin(g) {
+  if (!g.won && gSaved(g) >= g.target) { g.won = true; addXP(100); setTimeout(() => toast("GOAL REACHED! +100 XP", true), 50); }
+}
+function moneyGoal(g, out) {
+  openModal(`<h3>${out ? "TAKE OUT" : "ADD MONEY"}</h3>
+    <div class="field"><span class="label">Amount (${CUR})</span><input id="ga" class="amount" inputmode="decimal" placeholder="0"></div>
+    <div class="chips quick">${[50, 100, 200, 500, 1000].map((v) => `<button class="opt" data-v="${v}">${v}</button>`).join("")}</div>
+    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn ${out ? "danger" : ""}" data-ok>${out ? "TAKE OUT" : "ADD"}</button></div>`, (s) => {
+    s.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { $("#ga").value = b.dataset.v; }));
+    s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector("[data-ok]").onclick = () => {
+      const a = num($("#ga").value); if (a <= 0) return toast("ENTER AN AMOUNT");
+      g.deps.push({ id: uid(), a: out ? -a : a, date: today() });
+      if (!out) { addXP(5); goalWin(g); }
+      save(); closeModal(); render(); toast(out ? "TAKEN OUT" : `+${fmt(a)} SAVED`);
+    };
+  }, "#ga");
+}
+
+/* ---------- QUESTS ---------- */
+const QIDEAS = ["DRINK 2L WATER", "WALK 30 MIN", "READ 10 PAGES", "WORKOUT", "NO SUGAR", "SLEEP BEFORE 00:00", "LEARN SOMETHING", "NO PHONE 1 HOUR", "CALL FAMILY", "TIDY UP 10 MIN"];
+let qEdit = false;
+views.quests = () => {
+  const t = today(), Q = S.quests.list, done = (S.quests.log[t] || []).filter((id) => Q.some((q) => q.id === id));
+  const lv = lvl(), st = streak();
+  const week = Array.from({ length: 7 }, (_, i) => dayShift(t, i - 6));
+  const ideas = QIDEAS.filter((x) => !Q.some((q) => q.text.toUpperCase() === x));
+  return `<section class="panel">${head("QUESTS")}
+    <a class="pcard" href="#/player"><div class="row spread"><b>LV ${lv.L} · ${lv.title}</b><span class="label">${plural(st, "DAY")} STREAK</span></div>
+      <div class="hp"><i style="width:${lv.pct}%"></i></div><div class="row spread"><span class="label">${lv.into}/${lv.need} XP</span><span class="label">PLAYER ›</span></div></a>
+    <div class="week">${week.map((d) => `<div class="${S.quests.perfect[d] ? "perfect" : doneOn(d) ? "some" : ""} ${d === t ? "today" : ""}"><span>${"SMTWTFS"[toDate(d).getDay()]}</span><i></i></div>`).join("")}</div>
+    <div class="row spread mt"><span class="label">TODAY ${done.length}/${Q.length}</span>
+      <span class="row" style="gap:8px">${Q.length ? `<button class="btn small ghost" data-do="q:edit">${qEdit ? "DONE" : "EDIT"}</button>` : ""}<button class="btn small" data-do="q:new">+ QUEST</button></span></div>
+    ${Q.length ? `<div class="list">${Q.map((q) => { const on = done.includes(q.id); return `
+      <div class="item check ${on ? "done" : ""}"><button class="cbox" data-do="q:tick" data-id="${q.id}" aria-label="${on ? "Undo" : "Complete"}"><i></i></button>
+        <span class="name wrap">${esc(q.text)}</span>${qEdit ? `<button class="x" data-do="q:del" data-id="${q.id}" aria-label="Delete">×</button>` : `<span class="pill ${on ? "ok" : ""}">+${q.xp} XP</span>`}</div>`; }).join("")}</div>
+      ${done.length === Q.length ? `<p class="hint center mt">PERFECT DAY! Come back tomorrow.</p>` : `<p class="hint center mt">Finish all of them for a +25 XP bonus.</p>`}
+      ${Q.length < 6 && ideas.length ? `<div class="label mt">MORE IDEAS</div><div class="chips mt">${ideas.map((t) => `<button class="opt" data-do="q:idea" data-t="${t}">+ ${t}</button>`).join("")}</div>` : ""}`
+      : `<div class="empty mt"><b>NO QUESTS YET</b>Quests are small things you want to do every day. Tick them to earn XP and level up.</div>
+         <div class="label mt">QUICK START</div><div class="chips mt">${ideas.map((t) => `<button class="opt" data-do="q:idea" data-t="${t}">+ ${t}</button>`).join("")}</div>`}
+  </section>`;
+};
+function questForm() {
+  let xp = 10;
+  openModal(`<h3>NEW QUEST</h3>
+    <div class="field"><span class="label">Every day I want to...</span><input id="qt" maxlength="40" placeholder="Quest name"></div>
+    <div class="chips quick">${QIDEAS.slice(0, 6).map((t) => `<button class="opt" data-t="${t}">${t}</button>`).join("")}</div>
+    <div class="label mt">DIFFICULTY</div>
+    <div class="tabs three mt" id="qx"><button data-x2="10" class="on">EASY +10</button><button data-x2="20">MEDIUM +20</button><button data-x2="30">HARD +30</button></div>
+    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>ADD QUEST</button></div>`, (s) => {
+    s.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { $("#qt").value = b.dataset.t; }));
+    s.querySelectorAll("[data-x2]").forEach((b) => (b.onclick = () => { xp = +b.dataset.x2; s.querySelectorAll("[data-x2]").forEach((x) => x.classList.toggle("on", x === b)); }));
+    s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector("[data-ok]").onclick = () => {
+      const text = $("#qt").value.trim(); if (!text) return toast("NAME YOUR QUEST");
+      S.quests.list.push({ id: uid(), text, xp }); save(); closeModal(); render(); toast("QUEST ADDED");
+    };
+  }, "#qt");
+}
+function questTick(id, el) {
+  const t = today(), Q = S.quests.list, q = Q.find((x) => x.id === id); if (!q) return;
+  const log = (S.quests.log[t] = (S.quests.log[t] || []).filter((k) => Q.some((x) => x.id === k)));
+  if (log.includes(id)) {
+    log.splice(log.indexOf(id), 1); addXP(-q.xp, el);
+    if (S.quests.perfect[t]) { delete S.quests.perfect[t]; S.xp = Math.max(0, S.xp - 25); }
+    if (!log.length) delete S.quests.log[t];
+  } else {
+    log.push(id); addXP(q.xp, el); SFX.coin();
+    if (log.length === Q.length && !S.quests.perfect[t]) { S.quests.perfect[t] = true; addXP(25); setTimeout(() => toast("PERFECT DAY! +25 XP", true), 300); }
+  }
+  save(); render();
+}
+
+/* ---------- PLAYER ---------- */
+views.player = () => {
+  const lv = lvl(), got = ACH.filter(([k]) => S.ach[k]).length;
+  return `<section class="panel">${head("PLAYER")}
+    <div class="pcard big"><div class="row" style="gap:14px">${SPR.trophy}<div style="flex:1;min-width:0"><b>${esc((S.name || "PLAYER").toUpperCase())}</b><div class="label" style="margin-top:8px">LV ${lv.L} · ${lv.title}</div></div></div>
+      <div class="hp"><i style="width:${lv.pct}%"></i></div><div class="row spread"><span class="label">${lv.into}/${lv.need} XP</span><span class="label">${S.xp} TOTAL</span></div></div>
+    <div class="stats mt"><div><span class="label">STREAK</span><b>${plural(streak(), "DAY")}</b></div><div><span class="label">BEST STREAK</span><b>${plural(bestStreak(), "DAY")}</b></div>
+      <div><span class="label">QUESTS DONE</span><b>${questsDone()}</b></div><div><span class="label">PERFECT DAYS</span><b>${Object.keys(S.quests.perfect).length}</b></div></div>
+    <div class="row spread mt"><span class="label">ACHIEVEMENTS</span><span class="label">${got}/${ACH.length}</span></div>
+    <div class="achs">${ACH.map(([k, n, d]) => `<div class="ach ${S.ach[k] ? "on" : ""}">${SPR.trophy}<b>${n}</b><small>${d}</small></div>`).join("")}</div>
+    <div class="label mt">HOW TO EARN XP</div>
+    <ul class="howxp"><li>Quests: +10 / +20 / +30</li><li>All quests in a day: +25</li><li>Tick a list item: +2</li><li>Add money to a goal: +5</li><li>Reach a goal: +100</li><li>Unlock an achievement: +50</li></ul>
+  </section>`;
+};
+
+/* ---------- actions ---------- */
+$("#app").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-do]"); if (!b) return;
+  const [, , arg] = (location.hash || "#/").split("/");
+  const l = S.lists.find((x) => x.id === arg), g = S.goals.find((x) => x.id === arg);
+  const addItem = (text) => { if (!l || !text) return; l.items.unshift({ id: uid(), text, done: false }); save(); render(); setTimeout(() => $("#liIn") && $("#liIn").focus(), 0); };
+  switch (b.dataset.do) {
+    case "list:new": return listForm();
+    case "list:rename": return listForm(l);
+    case "list:del": return confirmBox(`Delete "${l.name}"?`, () => { S.lists = S.lists.filter((x) => x !== l); save(); location.hash = "#/lists"; toast("LIST DELETED"); });
+    case "li:add": return addItem($("#liIn").value.trim());
+    case "li:quick": return addItem(b.dataset.t.charAt(0) + b.dataset.t.slice(1).toLowerCase());
+    case "li:tick": { const it = l.items.find((x) => x.id === b.dataset.i); it.done = !it.done; if (it.done) { S.stats.checked++; SFX.coin(); } addXP(it.done ? 2 : -2, b); save(); return render(); }
+    case "li:del": l.items = l.items.filter((x) => x.id !== b.dataset.i); save(); return render();
+    case "li:clear": l.items = l.items.filter((x) => !x.done); save(); render(); return toast("CLEARED");
+    case "li:reset": l.items.forEach((x) => (x.done = false)); save(); return render();
+    case "goal:new": return goalForm();
+    case "goal:edit": return goalForm(g);
+    case "goal:add": return moneyGoal(g, false);
+    case "goal:take": return moneyGoal(g, true);
+    case "goal:deldep": g.deps = g.deps.filter((d) => d.id !== b.dataset.i); save(); return render();
+    case "goal:del": return confirmBox(`Delete "${g.name}"?`, () => { S.goals = S.goals.filter((x) => x !== g); save(); location.hash = "#/goals"; toast("GOAL DELETED"); });
+    case "q:new": return questForm();
+    case "q:idea": S.quests.list.push({ id: uid(), text: b.dataset.t, xp: 10 }); save(); render(); return toast("QUEST ADDED");
+    case "q:edit": qEdit = !qEdit; return render();
+    case "q:del": { const q = S.quests.list.find((x) => x.id === b.dataset.id); return confirmBox(`Delete quest "${q.text}"? XP you already earned stays.`, () => { S.quests.list = S.quests.list.filter((x) => x !== q); if (!S.quests.list.length) qEdit = false; save(); render(); }); }
+    case "q:tick": return questTick(b.dataset.id, b);
+  }
+});
+$("#app").addEventListener("keydown", (e) => { if (e.target.id === "liIn" && e.key === "Enter") { e.preventDefault(); document.querySelector('[data-do="li:add"]').click(); } });
+
 /* ---------- router ---------- */
 function paintUser() { $("#userName").textContent = (S.name || "PLAYER").toUpperCase().slice(0, 10); }
 function render() {
@@ -1335,6 +1709,13 @@ function render() {
   const [, route = "", arg] = (location.hash || "#/").split("/");
   const v = views[route] || views.home;
   app.innerHTML = v(arg);
+  const h = location.hash || "#/";
+  if (h !== render.last) {
+    const d = (x) => (x || "#/").split("/").filter(Boolean).length - 1, a = d(h), b = d(render.last);
+    app.classList.remove("in-r", "in-l", "in-f"); void app.offsetWidth;
+    app.classList.add(render.last === undefined || v === views.home && a === b ? "in-f" : a > b ? "in-r" : a < b ? "in-l" : "in-f");
+    render.last = h;
+  }
   app.classList.toggle("center", v === views.home);
   document.body.classList.toggle("is-home", v === views.home);
   document.title = route ? `${route.toUpperCase()} · DAILY.exe` : "DAILY.exe";
@@ -1342,7 +1723,7 @@ function render() {
 }
 window.addEventListener("hashchange", () => { closeModal(); setMenu(false); render(); window.scrollTo(0, 0); });
 
-paintUser(); render(); lockScreen();
+paintUser(); render(); lockScreen(); setTimeout(checkAch, 1200);
 
 /* first run: ask for a name */
 if (!S.name) {
