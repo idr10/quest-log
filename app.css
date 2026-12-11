@@ -384,3 +384,17 @@ button.item{color:var(--ink)}
 .potato.boom{background:var(--danger);animation:shake .3s steps(4) 2}
 .potato.boom .pcat{font-size:28px;color:var(--on-danger)}
 .potato.boom .hint{color:var(--on-danger)}
+
+/* app feel: no rubber-band, sticky top bar, Home fits one screen */
+html,body{overscroll-behavior:none}
+.bar{position:sticky;top:0;background:var(--page);z-index:40}
+body.is-home{height:100dvh;overflow:hidden;padding-bottom:0;display:flex;flex-direction:column}
+body.is-home .bar{position:relative}
+body.is-home main.center{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;justify-content:center;
+  padding-top:clamp(4px,2dvh,16px);padding-bottom:calc(clamp(8px,3dvh,24px) + var(--safe-b))}
+body.is-home .hero{margin-bottom:clamp(10px,4dvh,40px);flex:none}
+body.is-home .press{margin-bottom:clamp(4px,1.4dvh,12px)}
+body.is-home .grid{flex:1;min-height:0;max-height:640px;grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6dvh,16px)}
+body.is-home .tile{aspect-ratio:auto;min-height:0;gap:clamp(4px,1.4dvh,12px);padding:4px}
+body.is-home .tile .sprite{width:clamp(36px,7dvh,64px);height:clamp(36px,7dvh,64px)}
+body.is-home .tile small{max-width:100%;overflow:hidden;text-overflow:ellipsis}

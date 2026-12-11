@@ -1,4 +1,4 @@
-const CACHE = "questlog-v14";
+const CACHE = "questlog-v15";
 const ASSETS = ["./", "index.html", "app.css", "app.js", "themes.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
