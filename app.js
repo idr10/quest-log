@@ -865,14 +865,14 @@ let chMode = "one", chTeams = 2;
 function chooserView() {
   const items = G().chooser;
   return `<section class="panel">${gHead("CHOOSER")}
-    <div class="row" style="gap:8px"><div class="field" style="flex:1;margin:0"><input id="chIn" maxlength="30" placeholder="Add a name or idea"></div><button class="btn" data-ch="add" style="min-height:52px">ADD</button></div>
+    <div class="row" style="gap:8px"><div class="field" style="flex:1;margin:0"><input id="chIn" maxlength="30" placeholder="Add a name or idea"></div><button class="btn" data-ch="add" style="min-height:52px;flex:none">ADD</button></div>
     <div class="chips mt" id="chList">${items.map((t, i) => `<span class="opt on chitem">${esc(t)}<button data-ch="del" data-i="${i}" aria-label="Remove">×</button></span>`).join("") || `<p class="hint" style="margin:0">Add at least 2 things: people, places, activities, food…</p>`}</div>
     ${items.length ? `<div class="row spread mt"><span class="label">${items.length} ITEMS</span><button class="btn small ghost" data-ch="clear">CLEAR ALL</button></div>` : ""}
     <div class="tabs three mt"><button class="${chMode === "one" ? "on" : ""}" data-ch="mode:one">PICK ONE</button><button class="${chMode === "order" ? "on" : ""}" data-ch="mode:order">ORDER</button><button class="${chMode === "teams" ? "on" : ""}" data-ch="mode:teams">TEAMS</button></div>
     ${chMode === "teams" ? `<div class="chips center" style="margin-bottom:14px">${[2, 3, 4].map((n) => `<button class="opt ${chTeams === n ? "on" : ""}" data-ch="teams:${n}">${n} TEAMS</button>`).join("")}</div>` : ""}
     <div class="slot" id="chSlot"><span>?</span></div>
     <div id="chRes"></div>
-    <button class="btn block mt big" data-ch="go">${chMode === "one" ? "SPIN!" : chMode === "order" ? "SHUFFLE!" : "MAKE TEAMS!"}</button>
+    <button class="btn block mt btn-xl" data-ch="go">${chMode === "one" ? "SPIN!" : chMode === "order" ? "SHUFFLE!" : "MAKE TEAMS!"}</button>
   </section>`;
 }
 function chooserGo() {
