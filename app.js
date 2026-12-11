@@ -826,7 +826,7 @@ function xoView() {
   return `<section class="panel">${gHead("XO")}
     <div class="tabs"><button class="${XO.mode === "cpu" ? "on" : ""}" data-xo="mode:cpu">VS CPU</button><button class="${XO.mode === "2p" ? "on" : ""}" data-xo="mode:2p">2 PLAYERS</button></div>
     ${XO.mode === "cpu" ? `<div class="chips center" style="margin-bottom:14px"><button class="opt ${XO.level === "easy" ? "on" : ""}" data-xo="level:easy">EASY</button><button class="opt ${XO.level === "hard" ? "on" : ""}" data-xo="level:hard">IMPOSSIBLE</button></div>` : ""}
-    <div class="xoscore"><span class="x">X <b id="xoX">0</b></span><span>DRAW <b id="xoD">0</b></span><span class="o">O <b id="xoO">0</b></span></div>
+    <div class="xoscore"><span class="sx">X <b id="xoX">0</b></span><span>DRAW <b id="xoD">0</b></span><span class="so">O <b id="xoO">0</b></span></div>
     <p class="gmsg" id="xoM"></p>
     <div class="xoboard" id="xoB">${XO.board.map((_, i) => `<button data-c="${i}"></button>`).join("")}</div>
     <div class="actions"><button class="btn ghost" data-xo="reset">RESET SCORE</button><button class="btn" data-xo="new">NEW ROUND</button></div>
@@ -835,7 +835,7 @@ function xoView() {
 function xoPaint() {
   const B = $("#xoB"); if (!B) return;
   const w = winner(XO.board);
-  B.querySelectorAll("button").forEach((b, i) => { b.textContent = XO.board[i]; b.className = (XO.board[i] || "").toLowerCase() + (w && w.l.includes(i) ? " win" : ""); b.disabled = !!XO.board[i] || XO.done; });
+  B.querySelectorAll("button").forEach((b, i) => { b.textContent = XO.board[i]; b.className = (XO.board[i] ? "c" + XO.board[i].toLowerCase() : "") + (w && w.l.includes(i) ? " win" : ""); b.disabled = !!XO.board[i] || XO.done; });
   $("#xoX").textContent = XO.score.X; $("#xoO").textContent = XO.score.O; $("#xoD").textContent = XO.score.D;
   const you = XO.mode === "cpu";
   $("#xoM").textContent = w ? (w.p === "D" ? "DRAW!" : you ? (w.p === "X" ? "YOU WIN!" : "CPU WINS!") : `${w.p} WINS!`) : you ? (XO.turn === "X" ? "YOUR TURN (X)" : "CPU IS THINKING…") : `${XO.turn} TO PLAY`;
