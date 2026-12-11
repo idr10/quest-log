@@ -400,10 +400,6 @@ body.is-home .tile .sprite{width:clamp(36px,7dvh,64px);height:clamp(36px,7dvh,64
 body.is-home .tile small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
 /* home: 9 tiles, level bar */
-body.is-home .grid{grid-template-columns:repeat(3,1fr)}
-body.is-home .grid > .tile:last-child{grid-column:auto;padding:4px}
-body.is-home .tile h2{font-size:clamp(8px,2.6vw,11px)}
-body.is-home .tile small{font-size:clamp(6px,1.9vw,8px)}
 .lvbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:clamp(8px,1.8dvh,16px);font-size:8px;color:var(--muted)}
 .lvbar b{font-weight:400;color:var(--accent)}
 .lvbar .hp{width:110px;height:14px;margin:0;border-width:3px}
@@ -463,3 +459,6 @@ body{overflow-x:clip}
 .ach.on .sprite{filter:drop-shadow(2px 2px 0 var(--line));opacity:1}
 .ach.on b{color:var(--accent)}
 .howxp{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:10px;font-size:8px;color:var(--muted);line-height:1.6}
+
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;font-size:9px;text-transform:uppercase;color:var(--muted)}
+.tabs a.on{background:var(--accent);color:var(--on-accent)}

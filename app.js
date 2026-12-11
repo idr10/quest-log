@@ -158,23 +158,19 @@ views.home = () => {
   const inn = debtTotals("in").total, out = debtTotals("out").total;
   const c = cycle(), lv = lvl();
   const up = S.events.filter((e) => e.date >= today()).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
-  const Q = S.quests.list, qd = (S.quests.log[today()] || []).filter((id) => Q.some((q) => q.id === id)).length;
   const open = S.lists.reduce((a, l) => a + l.items.filter((i) => !i.done).length, 0);
   const saved = S.goals.reduce((a, g) => a + gSaved(g), 0);
   const tile = (href, spr, title, sub) => `<a class="tile" href="${href}">${spr}<h2>${title}</h2><small>${sub}</small></a>`;
   return `
     <section class="hero"><p class="press blink">PRESS START</p>
     <h1 class="hello">HI, ${esc((S.name || "PLAYER").toUpperCase())}</h1>
-    <a class="lvbar" href="#/player"><b>LV ${lv.L}</b><span class="hp"><i style="width:${lv.pct}%"></i></span><span>${lv.into}/${lv.need} XP</span></a></section>
+    <a class="lvbar" href="#/quests"><b>LV ${lv.L}</b><span class="hp"><i style="width:${lv.pct}%"></i></span><span>${lv.into}/${lv.need} XP</span></a></section>
     <div class="grid">
-      ${tile("#/quests", SPR.quests, "QUESTS", Q.length ? `${qd}/${Q.length} TODAY` : "START HERE")}
-      ${tile("#/lists", SPR.lists, "LISTS", S.lists.length ? `${open} TO DO` : "TO-DO · SHOP")}
-      ${tile("#/notes", SPR.notes, "NOTES", plural(S.notes.length, "NOTE"))}
+      ${tile("#/notes", SPR.notes, "NOTES", open ? `${open} TO DO` : plural(S.notes.length, "NOTE"))}
       ${tile("#/owed", SPR.owed, "OWED", inn && out ? `+${Math.round(inn)} / -${Math.round(out)}` : inn ? `+${fmt(inn)}` : out ? `-${fmt(out)}` : "ALL CLEAR")}
-      ${tile("#/goals", SPR.goals, "GOALS", S.goals.length ? `${fmt(saved)}` : "SAVE UP")}
-      ${tile("#/salary", SPR.salary, "SALARY", S.salary.amount ? `${fmt(c.left)} LEFT` : "SET UP")}
+      ${tile("#/salary", SPR.salary, "SALARY", S.salary.amount ? `${fmt(c.left)} LEFT` : S.goals.length ? `${fmt(saved)} SAVED` : "SET UP")}
       ${tile("#/trips", SPR.trips, "TRIPS", (S.trips || []).length ? plural(S.trips.length, "TRIP") : "SPLIT COSTS")}
-      ${tile("#/calendar", SPR.calendar, "CALENDAR", up ? shortDate(up.date) : "NO EVENTS")}
+      ${tile("#/calendar", SPR.calendar, "CALENDAR", up ? `${shortDate(up.date)} · ${esc(up.title)}` : "NO EVENTS")}
       ${tile("#/games", GSPR.pad, "GAMES", "6 GAMES")}
     </div>`;
 };
@@ -1498,10 +1494,10 @@ views.lists = (id) => {
 };
 function listView(id) {
   const l = S.lists.find((x) => x.id === id);
-  if (!l) return `<section class="panel">${subHead("#/lists", "LISTS", "LIST")}<div class="empty">This list was deleted.</div></section>`;
+  if (!l) return `<section class="panel">${subHead("#/notes/lists", "LISTS", "LIST")}<div class="empty">This list was deleted.</div></section>`;
   const shop = l.kind === "shop", todo = l.items.filter((i) => !i.done), done = l.items.filter((i) => i.done);
   const pct = l.items.length ? Math.round((done.length / l.items.length) * 100) : 0;
-  return `<section class="panel">${subHead("#/lists", "LISTS", esc(l.name.toUpperCase()))}
+  return `<section class="panel">${subHead("#/notes/lists", "LISTS", esc(l.name.toUpperCase()))}
     <div class="row" style="gap:8px"><div class="field" style="flex:1;margin:0"><input id="liIn" maxlength="60" enterkeyhint="done" placeholder="${shop ? "Add an item" : "Add a task"}"></div>
       <button class="btn" data-do="li:add" style="min-height:52px;flex:none">ADD</button></div>
     ${shop ? `<div class="chips quick mt">${SHOP.map((s) => `<button class="opt" data-do="li:quick" data-t="${s}">+ ${s}</button>`).join("")}</div>` : ""}
@@ -1545,7 +1541,7 @@ views.goals = (id) => {
 };
 function goalView(id) {
   const g = S.goals.find((x) => x.id === id);
-  if (!g) return `<section class="panel">${subHead("#/goals", "GOALS", "GOAL")}<div class="empty">This goal was deleted.</div></section>`;
+  if (!g) return `<section class="panel">${subHead("#/salary/goals", "GOALS", "GOAL")}<div class="empty">This goal was deleted.</div></section>`;
   const s = gSaved(g), left = Math.max(0, g.target - s), p = g.target ? Math.min(100, Math.round((s / g.target) * 100)) : 0;
   let plan = "";
   if (g.deadline && left > 0) {
@@ -1553,7 +1549,7 @@ function goalView(id) {
     plan = days > 0 ? `<div class="stats mt"><div><span class="label">DAYS LEFT</span><b>${days}</b></div><div><span class="label">PER ${days > 60 ? "MONTH" : "WEEK"}</span><b>${fmt(left / Math.max(1, days > 60 ? days / 30.4 : days / 7))}</b></div></div>`
       : `<p class="warn mt">The deadline has passed. Pick a new date in EDIT.</p>`;
   }
-  return `<section class="panel">${subHead("#/goals", "GOALS", esc(g.name.toUpperCase()))}
+  return `<section class="panel">${subHead("#/salary/goals", "GOALS", esc(g.name.toUpperCase()))}
     <div class="center"><div class="big">${fmt(s)}</div><div class="label">OF ${fmt(g.target)} · ${p}%</div></div>
     <div class="hp big-hp ${g.won ? "" : ""}"><i style="width:${p}%"></i></div>
     <div class="label center">${left > 0 ? `${fmt(left)} TO GO` : "GOAL REACHED!"}${g.deadline ? ` · BY ${shortDate(g.deadline)}` : ""}</div>
@@ -1664,12 +1660,25 @@ views.player = () => {
       <div class="hp"><i style="width:${lv.pct}%"></i></div><div class="row spread"><span class="label">${lv.into}/${lv.need} XP</span><span class="label">${S.xp} TOTAL</span></div></div>
     <div class="stats mt"><div><span class="label">STREAK</span><b>${plural(streak(), "DAY")}</b></div><div><span class="label">BEST STREAK</span><b>${plural(bestStreak(), "DAY")}</b></div>
       <div><span class="label">QUESTS DONE</span><b>${questsDone()}</b></div><div><span class="label">PERFECT DAYS</span><b>${Object.keys(S.quests.perfect).length}</b></div></div>
+    <a class="btn block mt" href="#/quests">DAILY QUESTS ›</a>
     <div class="row spread mt"><span class="label">ACHIEVEMENTS</span><span class="label">${got}/${ACH.length}</span></div>
     <div class="achs">${ACH.map(([k, n, d]) => `<div class="ach ${S.ach[k] ? "on" : ""}">${SPR.trophy}<b>${n}</b><small>${d}</small></div>`).join("")}</div>
     <div class="label mt">HOW TO EARN XP</div>
     <ul class="howxp"><li>Quests: +10 / +20 / +30</li><li>All quests in a day: +25</li><li>Tick a list item: +2</li><li>Add money to a goal: +5</li><li>Reach a goal: +100</li><li>Unlock an achievement: +50</li></ul>
   </section>`;
 };
+
+/* ---------- tabs: Lists inside Notes, Goals inside Salary ---------- */
+const withTabs = (html, title, tabs) => html.replace(/<h1>[^<]*<\/h1><\/div>/, `<h1>${title}</h1></div><div class="tabs">${tabs.map(([href, label, on]) => `<a class="${on ? "on" : ""}" href="${href}">${label}</a>`).join("")}</div>`);
+const notesView = views.notes, salaryView = views.salary, listsHome = views.lists, goalsHome = views.goals;
+views.notes = (a) => a === "lists"
+  ? withTabs(listsHome(), "NOTES", [["#/notes", "NOTES"], ["#/notes/lists", `LISTS${S.lists.length ? ` (${S.lists.length})` : ""}`, 1]])
+  : withTabs(notesView(), "NOTES", [["#/notes", "NOTES", 1], ["#/notes/lists", `LISTS${S.lists.length ? ` (${S.lists.length})` : ""}`]]);
+views.salary = (a) => a === "goals"
+  ? withTabs(goalsHome(), "SALARY", [["#/salary", "BUDGET"], ["#/salary/goals", `GOALS${S.goals.length ? ` (${S.goals.length})` : ""}`, 1]])
+  : withTabs(salaryView(), "SALARY", [["#/salary", "BUDGET", 1], ["#/salary/goals", `GOALS${S.goals.length ? ` (${S.goals.length})` : ""}`]]);
+views.lists = (id) => (id ? listsHome(id) : views.notes("lists"));
+views.goals = (id) => (id ? goalsHome(id) : views.salary("goals"));
 
 /* ---------- actions ---------- */
 $("#app").addEventListener("click", (e) => {
@@ -1680,7 +1689,7 @@ $("#app").addEventListener("click", (e) => {
   switch (b.dataset.do) {
     case "list:new": return listForm();
     case "list:rename": return listForm(l);
-    case "list:del": return confirmBox(`Delete "${l.name}"?`, () => { S.lists = S.lists.filter((x) => x !== l); save(); location.hash = "#/lists"; toast("LIST DELETED"); });
+    case "list:del": return confirmBox(`Delete "${l.name}"?`, () => { S.lists = S.lists.filter((x) => x !== l); save(); location.hash = "#/notes/lists"; toast("LIST DELETED"); });
     case "li:add": return addItem($("#liIn").value.trim());
     case "li:quick": return addItem(b.dataset.t.charAt(0) + b.dataset.t.slice(1).toLowerCase());
     case "li:tick": { const it = l.items.find((x) => x.id === b.dataset.i); it.done = !it.done; if (it.done) { S.stats.checked++; SFX.coin(); } addXP(it.done ? 2 : -2, b); save(); return render(); }
@@ -1692,7 +1701,7 @@ $("#app").addEventListener("click", (e) => {
     case "goal:add": return moneyGoal(g, false);
     case "goal:take": return moneyGoal(g, true);
     case "goal:deldep": g.deps = g.deps.filter((d) => d.id !== b.dataset.i); save(); return render();
-    case "goal:del": return confirmBox(`Delete "${g.name}"?`, () => { S.goals = S.goals.filter((x) => x !== g); save(); location.hash = "#/goals"; toast("GOAL DELETED"); });
+    case "goal:del": return confirmBox(`Delete "${g.name}"?`, () => { S.goals = S.goals.filter((x) => x !== g); save(); location.hash = "#/salary/goals"; toast("GOAL DELETED"); });
     case "q:new": return questForm();
     case "q:idea": S.quests.list.push({ id: uid(), text: b.dataset.t, xp: 10 }); save(); render(); return toast("QUEST ADDED");
     case "q:edit": qEdit = !qEdit; return render();
@@ -1712,8 +1721,9 @@ function render() {
   const h = location.hash || "#/";
   if (h !== render.last) {
     const d = (x) => (x || "#/").split("/").filter(Boolean).length - 1, a = d(h), b = d(render.last);
+    const TABS = ["#/notes", "#/notes/lists", "#/salary", "#/salary/goals"], tabSwitch = TABS.includes(h) && TABS.includes(render.last) && h.split("/")[1] === render.last.split("/")[1];
     app.classList.remove("in-r", "in-l", "in-f"); void app.offsetWidth;
-    app.classList.add(render.last === undefined || v === views.home && a === b ? "in-f" : a > b ? "in-r" : a < b ? "in-l" : "in-f");
+    app.classList.add(render.last === undefined || tabSwitch || v === views.home && a === b ? "in-f" : a > b ? "in-r" : a < b ? "in-l" : "in-f");
     render.last = h;
   }
   app.classList.toggle("center", v === views.home);
