@@ -14,7 +14,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const CUR = "MAD";
+let CUR = "MAD";
 const fmt = (n) => `${Math.round(n)} ${CUR}`;
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -25,6 +25,7 @@ const shortDate = (s) => { const d = toDate(s); return `${pad(d.getDate())} ${MO
 const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
 
 function toast(msg) {
+  try { /^(ENTER|PICK|BAD|CAN|NAME|ADD PEOPLE|PAID AN)/.test(msg) ? SFX.err() : /DELETED|ERASED|REMOVED/.test(msg) ? SFX.del() : /^\+/.test(msg) ? SFX.coin() : SFX.ok(); } catch {}
   const t = $("#toast"); t.textContent = msg; t.classList.add("on");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 1600);
 }
@@ -127,7 +128,6 @@ $("#menuBtn").onclick = () => setDrawer(true);
 $("#closeDrawer").onclick = () => setDrawer(false);
 scrim.onclick = () => setDrawer(false);
 drawer.addEventListener("click", (e) => { if (e.target.tagName === "A") setDrawer(false); });
-$("#userChip").onclick = () => (location.hash = "#/settings");
 
 /* ---------- computed ---------- */
 function debtTotals(dir) {
@@ -597,17 +597,249 @@ $("#app").addEventListener("click", (e) => {
   }
 });
 
-/* SETTINGS */
-views.settings = () => `<section class="panel">${head("SETTINGS")}
-  <div class="field"><span class="label">Player name</span><input id="sn" value="${esc(S.name)}" maxlength="16"></div>
-  <button class="btn block" data-act="saveName">SAVE NAME</button>
-  <div class="label mt">Backup</div>
-  <p style="color:var(--muted)">Your data lives only on this phone. Export a backup file now and then.</p>
-  <div class="actions"><button class="btn ghost" data-act="export">EXPORT</button><label class="btn ghost" style="text-align:center">IMPORT<input type="file" id="imp" accept="application/json" hidden></label></div>
-  <div class="label mt">Danger zone</div>
-  <button class="btn danger block mt" data-act="reset">ERASE EVERYTHING</button>
-  <p class="label mt" style="text-align:center">QUEST.log v1</p>
-</section>`;
+/* SETTINGS — theme, background, sound, name, PIN lock, currency, backup */
+const PR = window.QL.prefs;
+const savePrefs = () => { window.QL.save(); CUR = PR.currency || "MAD"; };
+CUR = PR.currency || "MAD";
+
+/* 8-bit sound effects (Web Audio, no files) */
+let actx = null;
+function tone(seq) {
+  if (!PR.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    let t = actx.currentTime;
+    seq.forEach(([f, d, type = "square", vol = 0.05]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.9;
+    });
+  } catch {}
+}
+const SFX = {
+  tap: () => tone([[880, 0.03, "square", 0.025]]),
+  ok: () => tone([[660, 0.06], [880, 0.06], [1320, 0.1]]),
+  coin: () => tone([[988, 0.07], [1319, 0.16]]),
+  del: () => tone([[300, 0.08, "square", 0.05], [180, 0.14, "square", 0.05]]),
+  err: () => tone([[160, 0.12, "sawtooth", 0.04]]),
+};
+document.addEventListener("click", (e) => { if (e.target.closest("button, a, .opt, label.btn")) SFX.tap(); }, true);
+
+/* pixel icons for settings */
+const ICON = {
+  theme: sprite([
+    "..kkkkkkk...",
+    ".kooooooook.",
+    "kooppossoook",
+    "koooooyyoook",
+    "kommoooooook",
+    "kommooookkk.",
+    "koooooook...",
+    "kooooooook..",
+    ".kooooooook.",
+    "..kkkkkkkkk.",
+    "............",
+    "............"]),
+  bg: sprite([
+    "kkkkkkkkkkkk",
+    "ksssssssssyk",
+    "kssssssssyyk",
+    "ksssssssssk.",
+    "ksssssgsssk.",
+    "ksssgggggssk",
+    "kssggggggggk",
+    "kggggggggggk",
+    "kggggggggggk",
+    "kkkkkkkkkkkk",
+    "............",
+    "............"]),
+};
+const svgI = (d) => `<svg class="ri" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+const RI = {
+  sound: svgI("M1 3h2V2h1V1h1v8H4V8H3V7H1zM7 3h1v4H7zM9 2h1v6H9z"),
+  user: svgI("M4 1h2v1h1v3H6v1H4V5H3V2h1zM2 7h6v1h1v2H1V8h1z"),
+  lock: svgI("M3 1h4v1h1v2h1v6H1V4h1V2h1zm1 1v2h2V2zM4 6v2h2V6z"),
+  coin: svgI("M3 1h4v1h1v1h1v4H8v1H7v1H3V8H2V7H1V3h1V2h1zm1 2v4h2V3z"),
+  disk: svgI("M1 1h7l1 1v7H1zm2 1v2h4V2zM3 6v2h4V6z"),
+  bomb: svgI("M7 0h2v1H8v1H7zM4 2h3v1h1v1h1v4H8v1H7v1H3V9H2V8H1V4h1V3h2z"),
+  info: svgI("M4 1h2v2H4zM3 4h3v4h1v1H3V8h1V5H3z"),
+};
+const row = (act, icon, title, sub, right = `<span class="chev">›</span>`, cls = "") =>
+  cls === "static" ? `<div class="srow static">${icon}<span class="st"><b>${title}</b><small>${sub}</small></span>${right}</div>`
+  : `<button class="srow ${cls}" ${act ? `data-act="${act}"` : ""}>${icon}<span class="st"><b>${title}</b><small>${sub}</small></span>${right}</button>`;
+const backHead = (title) => `<div class="phead"><a class="btn small back" href="#/settings"><i class="tri"></i>SETTINGS</a><h1>${title}</h1></div>`;
+
+views.settings = (sub) => {
+  if (sub === "theme") return themePage();
+  if (sub === "background") return bgPage();
+  const th = window.QL.THEMES[PR.theme];
+  return `<section class="panel">${head("SETTINGS")}
+    <div class="scards">
+      <a class="scard" href="#/settings/theme">${ICON.theme}<h2>THEME</h2><small>${th.name}</small></a>
+      <a class="scard" href="#/settings/background">${ICON.bg}<h2>BACKGROUND</h2><small>${PR.bg.toUpperCase()}</small></a>
+    </div>
+    <div class="slist">
+      ${row("", RI.sound, "SOUND", "8-bit beeps on this device", `<span class="toggle" role="group"><button class="${PR.sound ? "on" : ""}" data-act="s:sound" data-v="1">ON</button><button class="${PR.sound ? "" : "on"}" data-act="s:sound" data-v="0">OFF</button></span>`, "static")}
+      ${row("s:name", RI.user, "USERNAME", esc(S.name || "PLAYER"))}
+      ${row("s:pin", RI.lock, "PIN LOCK", PR.pin ? "On · asks for your PIN" : "Off · hide the app behind a PIN")}
+      ${row("s:cur", RI.coin, "CURRENCY", CUR)}
+      ${row("s:backup", RI.disk, "BACKUP", "Save or restore your data")}
+      ${row("s:erase", RI.bomb, "ERASE EVERYTHING", "Start a new game", `<span class="chev">›</span>`, "danger")}
+    </div>
+    <p class="ver">QUEST.log v2 · your data stays on this phone</p>
+  </section>`;
+};
+function themePage() {
+  const T = window.QL.THEMES;
+  return `<section class="panel">${backHead("THEME")}
+    <div class="themes">${Object.entries(T).map(([k, t]) => {
+      const v = t.v, sw = [v.panel, v.accent, v.danger, v.warning, v.muted];
+      return `<button class="tcard ${PR.theme === k ? "sel" : ""}" data-act="s:theme" data-v="${k}" style="background:${v.page};border-color:${v.line};color:${v.ink}">
+        <b>${PR.theme === k ? `<i class="tri r" style="border-left-color:${v.ink}"></i>` : ""}${t.name}</b>
+        <span class="sw">${sw.map((c) => `<i style="background:${c};border-color:${v.line}"></i>`).join("")}</span></button>`; }).join("")}</div>
+  </section>`;
+}
+function bgPage() {
+  return `<section class="panel">${backHead("BACKGROUND")}
+    <div class="bgs">${window.QL.BGS.map((b) => `
+      <button class="bgcard ${PR.bg === b ? "sel" : ""}" data-act="s:bg" data-v="${b}">
+        <span class="bgp" data-bg="${b}"></span><b>${PR.bg === b ? `<i class="tri r"></i>` : ""}${b.toUpperCase()}</b></button>`).join("")}</div>
+  </section>`;
+}
+
+/* PIN: stored only as a salted SHA-256 hash. It's a privacy screen, not encryption. */
+async function hashPin(p) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("questlog:" + p));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function keypad(title, sub, onDone, extra = "") {
+  let code = "";
+  const html = `<div class="pin"><h3>${title}</h3><p>${sub}</p>
+    <div class="dots">${[0, 1, 2, 3].map(() => "<i></i>").join("")}</div>
+    <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map((k) => k === "" ? "<span></span>" : `<button data-k="${k}">${k === "⌫" ? "DEL" : k}</button>`).join("")}</div>${extra}</div>`;
+  return { html, wire(root) {
+    const dots = root.querySelectorAll(".dots i");
+    const paint = () => dots.forEach((d, i) => d.classList.toggle("on", i < code.length));
+    root.querySelector(".keys").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      if (b.dataset.k === "⌫") code = code.slice(0, -1); else if (code.length < 4) code += b.dataset.k;
+      paint();
+      if (code.length === 4) { const c = code; setTimeout(() => { code = ""; paint(); onDone(c, root); }, 120); }
+    });
+  } };
+}
+function shake(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); SFX.err(); }
+function pinSetup() {
+  if (PR.pin) {
+    return confirmBox("Turn off the PIN lock?", () => { PR.pin = ""; savePrefs(); render(); toast("PIN OFF"); });
+  }
+  let first = "";
+  const step = (title, sub) => {
+    const k = keypad(title, sub, async (c, root) => {
+      if (!first) { first = c; step("CONFIRM PIN", "Type it again"); return; }
+      if (c !== first) { first = ""; shake(root); return setTimeout(() => step("NEW PIN", "Didn't match. Try again"), 350); }
+      PR.pin = await hashPin(c); savePrefs(); closeModal(); render(); toast("PIN ON");
+    }, `<div class="actions"><button class="btn ghost" data-x>CANCEL</button></div>`);
+    openModal(k.html, (s) => { k.wire(s); s.querySelector("[data-x]").onclick = closeModal; });
+  };
+  step("NEW PIN", "Pick 4 numbers");
+}
+function lockScreen() {
+  if (!PR.pin || $("#lock")) return;
+  const el = document.createElement("div"); el.id = "lock";
+  const k = keypad("QUEST.log", "ENTER PIN", async (c, root) => {
+    if (await hashPin(c) === PR.pin) { el.remove(); SFX.ok(); } else shake(root);
+  }, `<button class="forgot" data-forgot>FORGOT PIN?</button>`);
+  el.innerHTML = `<div class="lockbox">${k.html}</div>`;
+  document.body.appendChild(el); k.wire(el);
+  el.querySelector("[data-forgot]").onclick = () => {
+    if (!confirm("Without the PIN the only way in is to erase all data on this device. Erase everything?")) return;
+    localStorage.removeItem("questlog.v1"); PR.pin = ""; savePrefs(); location.reload();
+  };
+}
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (PR.pin && hiddenAt && Date.now() - hiddenAt > 60000) lockScreen();
+});
+
+function nameForm() {
+  openModal(`<h3>USERNAME</h3><div class="field"><input id="sn" maxlength="16" value="${esc(S.name)}"></div>
+    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>SAVE</button></div>`, (s) => {
+    s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector("[data-ok]").onclick = () => { S.name = $("#sn").value.trim() || "PLAYER"; save(); paintUser(); closeModal(); render(); toast("SAVED"); };
+  }, "#sn");
+}
+function currencyForm() {
+  const list = ["MAD", "DH", "EUR", "USD", "GBP", "CAD"];
+  openModal(`<h3>CURRENCY</h3><p>Only changes the label shown next to amounts.</p>
+    <div class="chips">${list.map((c) => `<button type="button" class="opt ${CUR === c ? "on" : ""}" data-c="${c}">${c}</button>`).join("")}</div>
+    <div class="actions"><button class="btn ghost" data-x>CLOSE</button></div>`, (s) => {
+    s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector(".chips").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; PR.currency = b.dataset.c; savePrefs(); closeModal(); render(); toast(`CURRENCY ${b.dataset.c}`); };
+  });
+}
+function backupForm() {
+  openModal(`<h3>BACKUP</h3><p>Everything lives only on this phone. Save a backup file now and then (in Files or iCloud Drive). To move to a new phone, restore it there.</p>
+    <div class="actions"><button class="btn" data-exp>SAVE FILE</button><label class="btn ghost">RESTORE<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
+    <div class="actions"><button class="btn ghost block" data-x>CLOSE</button></div>`, (s) => {
+    s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector("[data-exp]").onclick = () => {
+      const blob = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+      const u = URL.createObjectURL(blob), l = document.createElement("a");
+      l.href = u; l.download = `questlog-backup-${today()}.json`; document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 2000); toast("SAVED");
+    };
+    s.querySelector("#imp").onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { const d = JSON.parse(r.result); if (typeof d !== "object" || !d) throw 0; S = Object.assign(blank(), d); S.salary = Object.assign(blank().salary, d.salary || {}); save(); paintUser(); closeModal(); render(); toast("RESTORED"); }
+        catch { toast("BAD FILE"); }
+      };
+      r.readAsText(f);
+    };
+  });
+}
+
+/* user menu (chip at top right) */
+const umenu = document.createElement("div"); umenu.className = "umenu"; umenu.hidden = true;
+document.body.appendChild(umenu);
+function paintMenu() {
+  umenu.innerHTML = `<a href="#/settings" data-um>SETTINGS</a><button data-um="reload">RELOAD APP</button>${PR.pin ? `<button class="red" data-um="lock">LOCK</button>` : ""}`;
+}
+function setMenu(open) {
+  if (open) paintMenu();
+  umenu.hidden = !open; $("#userChip").classList.toggle("open", open); $("#userChip").setAttribute("aria-expanded", String(open));
+}
+$("#userChip").onclick = (e) => { e.stopPropagation(); setMenu(umenu.hidden); };
+document.addEventListener("click", (e) => { if (!umenu.hidden && !e.target.closest(".umenu")) setMenu(false); });
+umenu.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-um]"); if (!b) return;
+  setMenu(false);
+  if (b.dataset.um === "reload") {
+    toast("UPDATING…");
+    try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch {}
+    location.reload();
+  }
+  if (b.dataset.um === "lock") lockScreen();
+});
+
+$("#app").addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act^='s:']"); if (!el) return;
+  switch (el.dataset.act) {
+    case "s:sound": PR.sound = el.dataset.v === "1"; savePrefs(); render(); if (PR.sound) SFX.coin(); return;
+    case "s:theme": PR.theme = el.dataset.v; savePrefs(); render(); return SFX.ok();
+    case "s:bg": PR.bg = el.dataset.v; savePrefs(); render(); return SFX.ok();
+    case "s:name": return nameForm();
+    case "s:pin": return pinSetup();
+    case "s:cur": return currencyForm();
+    case "s:backup": return backupForm();
+    case "s:erase": return confirmBox("This erases all notes, money, trips, salary and events on this device. It can't be undone.", () => { S = blank(); save(); paintUser(); location.hash = "#/"; render(); SFX.del(); toast("ERASED"); });
+  }
+});
 
 /* ---------- actions (event delegation) ---------- */
 const app = $("#app");
@@ -659,9 +891,9 @@ function render() {
   document.title = route ? `${route.toUpperCase()} · QUEST.log` : "QUEST.log";
   drawer.querySelectorAll("a").forEach((l) => l.classList.toggle("on", l.getAttribute("href") === `#/${route}`));
 }
-window.addEventListener("hashchange", () => { closeModal(); render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { closeModal(); setMenu(false); render(); window.scrollTo(0, 0); });
 
-paintUser(); render();
+paintUser(); render(); lockScreen();
 
 /* first run: ask for a name */
 if (!S.name) {
