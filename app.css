@@ -174,3 +174,20 @@ a.item:active{background:var(--panel)}
 
 /* home: no menu button, like the reference */
 body.is-home #menuBtn{display:none}
+
+/* trips */
+.grid > .tile:last-child:nth-child(odd){grid-column:1 / -1;aspect-ratio:auto;padding:24px 8px}
+.tabs.three{grid-template-columns:repeat(3,1fr)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.opt{font-family:var(--px);font-size:9px;text-transform:uppercase;background:var(--page);color:var(--ink);border:3px solid var(--line);padding:10px 12px;min-height:40px}
+.opt.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats > div{background:var(--page);border:4px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px}
+.stats b{font-weight:400;font-size:13px;color:var(--accent)}
+.stats b.neg{color:var(--danger)}
+.warn{border:3px solid var(--danger);color:var(--danger);padding:10px;font-size:8px;line-height:1.7;margin-top:12px}
+.hint{font-size:8px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+button.item{color:var(--ink)}
+.item.stack{flex-direction:column;align-items:stretch;gap:0}
+.item.stack .name{flex:1}
+.arrow{font-family:system-ui,sans-serif;font-size:14px;color:var(--accent);padding:0 4px}
