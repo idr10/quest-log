@@ -243,12 +243,17 @@ function debtForm(person = "", repay = false) {
   const dir = owedTab;
   openModal(`<h3>${repay ? "PAID BACK" : "ADD MONEY"}</h3>
     <div class="tabs" id="dirTabs"><button data-d="in" class="${dir === "in" ? "on" : ""}">${repay ? "THEY PAID ME" : "THEY OWE ME"}</button><button data-d="out" class="${dir === "out" ? "on" : ""}">${repay ? "I PAID THEM" : "I OWE"}</button></div>
-    <div class="field"><span class="label">Person</span><input id="dp" list="ppl" value="${esc(person)}" placeholder="Name"><datalist id="ppl">${known.map((k) => `<option value="${esc(k)}">`).join("")}</datalist></div>
-    <div class="field"><span class="label">Amount (${CUR})</span><input id="da" inputmode="decimal" placeholder="0"></div>
-    <div class="field"><span class="label">Note (optional)</span><input id="dn" maxlength="60"></div>
+    <div class="field"><span class="label">Person</span><input id="dp" value="${esc(person)}" maxlength="30" placeholder="New name or pick below"></div>
+    ${known.length ? `<div class="chips quick" id="dpc">${known.map((k) => `<button type="button" class="opt ${k === person ? "on" : ""}" data-p="${esc(k)}">${esc(k)}</button>`).join("")}</div>` : ""}
+    <div class="field mt"><span class="label">Amount (${CUR})</span><input id="da" class="amount" inputmode="decimal" placeholder="0"></div>
+    ${cashPad()}
+    <div class="field mt"><span class="label">Note (optional)</span><input id="dn" maxlength="60"></div>
     <div class="field"><span class="label">Date</span><input id="dd" type="date" value="${today()}"></div>
-    <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>SAVE</button></div>`, (s) => {
+    <div class="sfoot"><div><span class="label">TOTAL</span><b id="dtot">0 ${CUR}</b></div><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>SAVE</button></div>`, (s) => {
     let d = dir;
+    s.querySelectorAll("#dpc [data-p]").forEach((b) => (b.onclick = () => { $("#dp").value = b.dataset.p; s.querySelectorAll("#dpc [data-p]").forEach((x) => x.classList.toggle("on", x === b)); }));
+    const tot = () => { $("#dtot").textContent = fmt(num($("#da").value)); };
+    $("#da").addEventListener("input", tot); wireCash(s, $("#da"), tot);
     s.querySelectorAll("#dirTabs button").forEach((b) => (b.onclick = () => { d = b.dataset.d; s.querySelectorAll("#dirTabs button").forEach((x) => x.classList.toggle("on", x === b)); }));
     s.querySelector("[data-x]").onclick = closeModal;
     s.querySelector("[data-ok]").onclick = () => {
@@ -258,6 +263,82 @@ function debtForm(person = "", repay = false) {
       save(); closeModal(); render(); toast("SAVED");
     };
   });
+}
+
+/* ---------- CASH PAD: pixel dirham bills & coins, tap to add ---------- */
+const MONEY = (() => {
+  const R = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  const T = (x, y, s, f, t, a = "middle") => `<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="${a}" font-family="'Press Start 2P',monospace">${t}</text>`;
+  const BC = {
+    20: { light: "#EBDFF6", mid: "#B994D9", band: "#6B40A1", soft: "#CDAEE8", feat: "#9CCBE0", ink: "#3A1F5C", face: "#E4D4F1" },
+    50: { light: "#DFF1DF", mid: "#8FCB8F", band: "#3F8F5A", soft: "#AEDFAE", feat: "#EBDA8C", ink: "#0F4A2E", face: "#D2ECD2" },
+    100: { light: "#FBF0E3", mid: "#C98F7F", band: "#9C5A4C", soft: "#DEB2A2", feat: "#F2C230", ink: "#4A1E16", face: "#F1D6C8" },
+    200: { light: "#E3EFFB", mid: "#8DB8E8", band: "#3E7CCB", soft: "#ADCDF1", feat: "#F2C230", ink: "#123A7A", face: "#D2E2F6" },
+  };
+  const bill = (v) => {
+    const c = BC[v]; let s = "";
+    s += R(1, 0, 62, 28, "#000") + R(0, 1, 64, 26, "#000") + R(1, 1, 62, 26, c.mid) + R(1, 1, 15, 26, c.light);
+    s += R(16, 1, 46, 2, c.band) + R(16, 25, 46, 2, c.band);
+    for (let y = 4; y < 24; y += 3) s += R(17, y, 2, 2, y % 2 ? "#F2C230" : c.ink);
+    s += R(22, 7, 13, 18, c.soft) + R(24, 5, 9, 2, c.soft) + R(25, 10, 7, 15, c.feat);
+    s += R(37, 6, 11, 3, c.ink) + R(37, 9, 11, 8, c.face) + R(37, 9, 1, 8, c.ink) + R(47, 9, 1, 8, c.ink) + R(38, 17, 9, 1, c.ink);
+    s += R(40, 12, 1, 1, c.ink) + R(44, 12, 1, 1, c.ink) + R(41, 15, 3, 1, c.ink) + R(40, 18, 5, 1, c.face);
+    s += R(34, 19, 17, 6, c.ink) + R(40, 19, 5, 2, "#FFFFFF") + R(42, 19, 1, 6, c.band);
+    s += R(55, 6, 6, 3, "#F2C230") + R(55, 4, 1, 2, "#F2C230") + R(57, 3, 2, 3, "#F2C230") + R(60, 4, 1, 2, "#F2C230");
+    s += R(51, 19, 11, 6, c.ink) + T(56.5, 24, 4, c.light, v);
+    s += R(2, 21, 5, 1, c.ink) + R(2, 23, 6, 1, c.ink) + R(3, 19, 4, 1, c.ink);
+    s += T(8.5, v > 99 ? 10 : 11, v > 99 ? 4.3 : 6, c.ink, v);
+    return `<svg class="money" viewBox="0 0 64 28" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
+  };
+  const CC = {
+    1: { rim: "#C9CED6", mid: "#B3B9C2", ink: "#454B54", txt: "#F4F6F9" },
+    5: { rim: "#AEB4BD", mid: "#E3B23C", ink: "#6B4A00", txt: "#FFE69A" },
+    10: { rim: "#E9B63B", mid: "#C6CAD1", ink: "#3E434A", txt: "#F4F6F9" },
+  };
+  const coin = (v) => {
+    const c = CC[v]; let s = "";
+    for (let y = 0; y < 24; y++) {
+      let run = null, x0 = 0;
+      const flush = (x) => { if (run) s += R(x0, y, x - x0, 1, run); };
+      for (let x = 0; x <= 24; x++) {
+        const d = Math.hypot(x - 11.5, y - 11.5);
+        const col = x === 24 || d > 11.6 ? null : d > 10.5 ? "#000" : d > 7.6 ? c.rim : d > 7 ? c.ink : c.mid;
+        if (col !== run) { flush(x); run = col; x0 = x; }
+      }
+    }
+    s += R(5, 5, 2, 1, "#fff") + R(4, 6, 1, 2, "#fff");
+    s += T(12.5, 15.5, v === 10 ? 6 : 8, c.ink, v) + T(12, 15, v === 10 ? 6 : 8, c.txt, v);
+    return `<svg class="money" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
+  };
+  const m = {}; [20, 50, 100, 200].forEach((v) => (m[v] = bill(v))); [1, 5, 10].forEach((v) => (m[v] = coin(v)));
+  return m;
+})();
+const cashOK = () => /^(MAD|DH)$/.test(CUR);
+function cashPad() {
+  if (!cashOK()) return "";
+  return `<div class="cash">
+    <div class="row spread"><span class="label acc">+ BILLS & COINS</span><span class="row" style="gap:6px"><button type="button" class="btn small ghost" data-cash="undo">UNDO</button><button type="button" class="btn small ghost" data-cash="clear">CLEAR</button></span></div>
+    <div class="bills">${[20, 50, 100, 200].map((v) => `<button type="button" class="cbtn" data-v="${v}" aria-label="${v} ${CUR}">${MONEY[v]}<i></i></button>`).join("")}</div>
+    <div class="coins">${[1, 5, 10].map((v) => `<button type="button" class="cbtn" data-v="${v}" aria-label="${v} ${CUR}">${MONEY[v]}<i></i></button>`).join("")}</div>
+  </div>`;
+}
+function wireCash(root, input, onChange) {
+  const pad = root.querySelector(".cash"); if (!pad) return;
+  const hist = [], counts = {};
+  const paint = () => { pad.querySelectorAll("[data-v]").forEach((x) => { const n = counts[x.dataset.v]; x.querySelector("i").textContent = n ? `x${n}` : ""; }); onChange && onChange(); };
+  pad.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v],[data-cash]"); if (!b) return;
+    const cur = num(input.value);
+    if (b.dataset.v) {
+      const v = +b.dataset.v; hist.push(v); counts[v] = (counts[v] || 0) + 1; input.value = Math.round((cur + v) * 100) / 100;
+      SFX.coin(); b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit");
+      const r = b.getBoundingClientRect(), f = document.createElement("span"); f.className = "xpf"; f.textContent = `+${v}`;
+      f.style.left = r.left + r.width / 2 + "px"; f.style.top = r.top + 10 + "px"; document.body.appendChild(f); setTimeout(() => f.remove(), 900);
+    } else if (b.dataset.cash === "undo") { const v = hist.pop(); if (v == null) return; counts[v]--; input.value = Math.max(0, cur - v) || ""; }
+    else { hist.length = 0; Object.keys(counts).forEach((k) => (counts[k] = 0)); input.value = ""; }
+    paint();
+  });
+  input.addEventListener("input", () => { hist.length = 0; Object.keys(counts).forEach((k) => (counts[k] = 0)); paint(); });
 }
 
 /* SALARY */

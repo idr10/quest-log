@@ -125,6 +125,7 @@ const D = {
   "WHAT SHOULD WE CALL YOU, PLAYER?": "Ach nsmmiwk, a la3ib?", "YOUR NAME": "Smiytk", "NEW GAME ": "L3ba jdida",
   "START A NEW GAME": "Bda mn jdid", "DONE!": "Sala!", "PEOPLE": "Nas", "EXPENSES": "Masarif", "FOR EVERYONE": "l kolchi", "FROM POT": "mn sndo9",
   "MONTHLY SALARY": "Salaire dyal chher", "AMOUNT": "Mablagh", "TARGET": "Hadaf",
+  "+ BILLS & COINS": "+ Lwra9 o ssarf", "NEW NAME OR PICK BELOW": "Smiya jdida wla khtar lta7t", "UNDO": "Rj3",
   "NEW EVENT": "Maw3id jdid", "PICK 4 NUMBERS": "Khtar 4 ar9am", "EDIT EVENT": "Bddl maw3id", "SALARY SETUP": "Salaire",
   "8-BIT BEEPS ON THIS DEVICE": "Bip 8-bit f had telephone", "SILENT": "Bla sot", "SAVE OR RESTORE YOUR DATA": "Sjjl wla rjj3 data dyalk",
 };

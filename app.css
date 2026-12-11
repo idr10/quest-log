@@ -462,3 +462,19 @@ body{overflow-x:clip}
 
 .tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;font-size:9px;text-transform:uppercase;color:var(--muted)}
 .tabs a.on{background:var(--accent);color:var(--on-accent)}
+
+/* cash pad */
+.cash{margin-top:6px}
+.label.acc{color:var(--accent)}
+.bills{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.coins{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;justify-items:center}
+.cbtn{position:relative;background:none;border:0;padding:0;width:100%;touch-action:manipulation}
+.cbtn .money{display:block;width:100%;height:auto;image-rendering:pixelated;filter:drop-shadow(3px 3px 0 var(--line))}
+.coins .cbtn{max-width:96px}
+.cbtn:active .money{transform:translate(2px,2px);filter:none}
+.cbtn.hit .money{animation:pop .25s}
+.cbtn i{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:8px;background:var(--accent);color:var(--on-accent);padding:3px 4px;border:2px solid var(--line)}
+.cbtn i:empty{display:none}
+.sfoot{position:sticky;bottom:calc(-20px - var(--safe-b));margin:16px -16px calc(-20px - var(--safe-b));padding:12px 16px calc(14px + var(--safe-b));background:var(--panel);border-top:4px solid var(--line);display:flex;gap:10px;align-items:center}
+.sfoot > div{flex:1;display:flex;flex-direction:column;gap:6px}
+.sfoot b{font-weight:400;font-size:14px;color:var(--accent)}
