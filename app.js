@@ -105,9 +105,10 @@ const SPR = {
 };
 
 /* ---------- modal ---------- */
-function openModal(html, onMount) {
+function openModal(html, onMount, focusSel) {
   $("#sheet").innerHTML = html; $("#modal").classList.add("on"); $("#modal").setAttribute("aria-hidden", "false");
   onMount && onMount($("#sheet"));
+  if (focusSel) { const f = $(focusSel); if (f) f.focus(); return; }
   const f = $("#sheet input, #sheet textarea"); if (f && !matchMedia("(pointer:coarse)").matches) f.focus();
 }
 function closeModal() { $("#modal").classList.remove("on"); $("#modal").setAttribute("aria-hidden", "true"); $("#sheet").innerHTML = ""; }
@@ -345,7 +346,6 @@ const fmt2 = (n) => { const v = Math.round(n * 100) / 100; return `${Number.isIn
 const cents = (n) => Math.round(num(n) * 100);
 const getTrip = (id) => (S.trips || []).find((t) => t.id === id);
 const mName = (t, id) => (id === "pot" ? "POT" : (t.members.find((m) => m.id === id) || { name: "?" }).name);
-let tripTab = "people";
 
 /* All maths in cents so totals always add up exactly. */
 function tripCalc(t) {
@@ -400,54 +400,59 @@ function tripView(id) {
   const t = getTrip(id);
   if (!t) return `<section class="panel">${head("TRIP")}<div class="empty">Trip not found.</div></section>`;
   const r = tripCalc(t);
-  const n = t.members.length;
-  const tabs = [["people", "PEOPLE"], ["spent", "SPENT"], ["result", "RESULT"]];
-  let body = "";
-  if (tripTab === "people") {
-    body = `<div class="row spread"><span class="label">${n} PEOPLE · GIVEN ${fmt2(r.potIn)}</span>
-      <div class="row" style="gap:8px"><button class="btn small ghost" data-act="t:person">+ PERSON</button><button class="btn small" data-act="t:money">+ MONEY</button></div></div>
-      ${n ? `<div class="list">${t.members.map((m) => `
-        <button class="item" style="width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;font-family:var(--px)" data-act="t:member" data-m="${m.id}">
-          <div style="flex:1;min-width:0"><div class="name">${esc(m.name)}${t.holder === m.id ? " ★" : ""}</div>
-          <div class="meta">${t.contribs.filter((c) => c.member === m.id).length} PAYMENT(S)${r.paid[m.id] ? ` · PAID ${fmt2(r.paid[m.id])} FROM POCKET` : ""}</div></div>
-          <span class="amt">${fmt2(r.gave[m.id])}</span><span class="chev">›</span></button>`).join("")}</div>`
-        : `<div class="empty mt"><b>NO PEOPLE YET</b>Tap + PERSON to add who is on the trip.</div>`}`;
-  } else if (tripTab === "spent") {
-    const ex = [...t.expenses].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
-    body = `<div class="row spread"><span class="label">SPENT ${fmt2(r.spent)}</span><button class="btn small danger" data-act="t:expense">+ EXPENSE</button></div>
-      ${ex.length ? `<div class="list">${ex.map((e) => {
-        const who = e.split && e.split.length && e.split.length < n ? e.split.map((i) => mName(t, i)).join(", ") : "EVERYONE";
-        return `<div class="item"><div style="flex:1;min-width:0"><div class="name">${esc(e.label)}</div>
-          <div class="meta">${shortDate(e.date)} · PAID BY ${esc(mName(t, e.paidBy))} · FOR ${esc(who)}</div></div>
-          <span class="amt neg">-${fmt2(e.amount)}</span><button class="x" data-act="t:delExpense" data-id="${e.id}" aria-label="Delete">×</button></div>`; }).join("")}</div>`
-        : `<div class="empty mt"><b>NOTHING SPENT YET</b>Add each expense, or just one line with the total you spent.</div>`}`;
-  } else {
-    const per = n ? r.spent / n : 0;
-    const status = (v) => v > 0.004 ? `<span class="amt">GETS BACK ${fmt2(v)}</span>` : v < -0.004 ? `<span class="amt neg">MUST ADD ${fmt2(-v)}</span>` : `<span class="amt" style="color:var(--muted)">SQUARE</span>`;
-    body = !n ? `<div class="empty"><b>ADD PEOPLE FIRST</b></div>` : `
-      <div class="stats">
-        <div><span class="label">Money in</span><b>${fmt2(r.potIn)}</b></div>
-        <div><span class="label">Spent</span><b class="neg">${fmt2(r.spent)}</b></div>
-        <div><span class="label">Pot left</span><b class="${r.potLeft < 0 ? "neg" : ""}">${fmt2(r.potLeft)}</b></div>
-        <div><span class="label">Per person</span><b>${fmt2(per)}</b></div>
-      </div>
-      ${r.potLeft < -0.004 ? `<p class="warn">The pot spent ${fmt2(-r.potLeft)} more than it received. If someone covered that, log it as an expense paid by them.</p>` : ""}
-      <div class="label mt">Each person</div>
-      <div class="list">${t.members.map((m) => `
-        <div class="item stack"><div class="row spread"><div class="name">${esc(m.name)}${t.holder === m.id ? " ★" : ""}</div>${status(r.net[m.id] - (t.holder === m.id ? r.potLeft : 0))}</div>
-          <div class="meta">GAVE ${fmt2(r.gave[m.id])}${r.paid[m.id] ? ` + PAID ${fmt2(r.paid[m.id])}` : ""} · SHARE ${fmt2(r.share[m.id])}${t.holder === m.id ? ` · KEEPS POT ${fmt2(r.potLeft)}` : ""}</div></div>`).join("")}</div>
-      <div class="label mt">Who pays whom</div>
-      ${r.moves.length ? `<div class="list">${r.moves.map((mv) => `
-        <div class="item"><div class="name">${mv.from === "pot" ? "POT" : esc(mName(t, mv.from))} <span class="arrow">→</span> ${mv.to === "pot" ? "POT" : esc(mName(t, mv.to))}</div>
-          <span class="amt">${fmt2(mv.amount)}</span></div>`).join("")}</div>
-        <p class="hint">${t.holder ? `★ ${esc(mName(t, t.holder))} holds the pot cash.` : `POT → name: give back from the cash left in the pot.`} Fewest transfers possible.</p>`
-        : `<div class="empty mt"><b>ALL SQUARE</b>Nobody owes anything.</div>`}
-      <div class="actions"><button class="btn ghost" data-act="t:holder">POT HOLDER</button><button class="btn" data-act="t:share">SHARE</button></div>`;
-  }
+  const n = t.members.length, hasEx = t.expenses.length > 0;
+  const bal = (m) => r.net[m.id] - (t.holder === m.id ? r.potLeft : 0);
+  const status = (v) => !hasEx ? "" : v > 0.004 ? `<span class="pill">GETS BACK ${fmt2(v)}</span>` : v < -0.004 ? `<span class="pill neg">MUST ADD ${fmt2(-v)}</span>` : `<span class="pill ok">SQUARE</span>`;
+  const step = !n ? 1 : !t.contribs.length && !hasEx ? 2 : !hasEx ? 3 : 0;
+  const guide = step ? `<div class="guide">
+      <div class="${step === 1 ? "on" : "done"}">1 · ADD PEOPLE</div>
+      <div class="${step === 2 ? "on" : step > 2 ? "done" : ""}">2 · MONEY EACH ONE GAVE</div>
+      <div class="${step === 3 ? "on" : ""}">3 · WHAT YOU SPENT</div></div>` : "";
+  const ex = [...t.expenses].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
   return `<section class="panel">${head(esc(t.name.toUpperCase()), `<a class="btn small ghost" href="#/trips">BACK</a>`)}
-    <div class="tabs three">${tabs.map(([k, l]) => `<button class="${tripTab === k ? "on" : ""}" data-act="t:tab" data-tab="${k}">${l}</button>`).join("")}</div>
-    ${body}
-    <div class="row spread mt"><button class="btn small ghost" data-act="t:rename">RENAME</button><button class="btn small danger" data-act="t:delete">DELETE TRIP</button></div>
+    <div class="stats three">
+      <div><span class="label">In</span><b>${fmt2(r.potIn)}</b></div>
+      <div><span class="label">Spent</span><b class="neg">${fmt2(r.spent)}</b></div>
+      <div><span class="label">Left</span><b class="${r.potLeft < 0 ? "neg" : ""}">${fmt2(r.potLeft)}</b></div>
+    </div>
+    ${hasEx && n ? `<p class="hint center">${fmt2(r.spent / n)} PER PERSON</p>` : ""}
+    ${guide}
+    <div class="bigbtns">
+      <button class="btn" data-act="t:money">+ MONEY IN</button>
+      <button class="btn danger" data-act="t:expense">- EXPENSE</button>
+    </div>
+    ${r.potLeft < -0.004 ? `<p class="warn">The pot spent ${fmt2(-r.potLeft)} more than it got. If someone paid from their pocket, set "Paid by" to them.</p>` : ""}
+
+    <div class="sec"><span class="label">People (${n})</span><button class="btn small ghost" data-act="t:person">+ PERSON</button></div>
+    ${n ? `<div class="list">${t.members.map((m) => `
+      <div class="item person">
+        <button class="pmain" data-act="t:member" data-m="${m.id}">
+          <span class="name">${esc(m.name)}${t.holder === m.id ? ` <span class="tag">POT</span>` : ""}</span>
+          <span class="meta">GAVE ${fmt2(r.gave[m.id])}${r.paid[m.id] ? ` · PAID ${fmt2(r.paid[m.id])}` : ""}${hasEx ? ` · SHARE ${fmt2(r.share[m.id])}` : ""}</span>
+          ${status(bal(m))}
+        </button>
+        <button class="plus" data-act="t:money" data-m="${m.id}" aria-label="Add money from ${esc(m.name)}">+</button>
+      </div>`).join("")}</div>`
+      : `<div class="empty">Tap <b style="display:inline">+ PERSON</b> to add who is on the trip.</div>`}
+
+    ${hasEx ? `<div class="sec"><span class="label">Who pays whom</span><button class="btn small" data-act="t:share">SHARE</button></div>
+      ${r.moves.length ? `<div class="list">${r.moves.map((mv) => `
+        <div class="item"><div class="name">${esc(mName(t, mv.from))} <span class="arrow">→</span> ${esc(mName(t, mv.to))}</div><span class="amt">${fmt2(mv.amount)}</span></div>`).join("")}</div>
+        <p class="hint">${t.holder ? `${esc(mName(t, t.holder))} keeps the pot cash.` : `POT → name = give back from the cash left in the pot.`}</p>`
+        : `<div class="empty"><b>ALL SQUARE</b>Nobody owes anything.</div>`}` : ""}
+
+    ${hasEx ? `<div class="sec"><span class="label">Expenses (${ex.length})</span></div>
+      <div class="list">${ex.map((e) => {
+        const who = e.split && e.split.length && e.split.length < n ? e.split.map((i) => mName(t, i)).join(", ") : "everyone";
+        return `<div class="item"><div style="flex:1;min-width:0"><div class="name">${esc(e.label)}</div>
+          <div class="meta">${shortDate(e.date)} · ${e.paidBy === "pot" ? "from pot" : "paid by " + esc(mName(t, e.paidBy))} · for ${esc(who)}</div></div>
+          <span class="amt neg">${fmt2(e.amount)}</span><button class="x" data-act="t:delExpense" data-id="${e.id}" aria-label="Delete">×</button></div>`; }).join("")}</div>` : ""}
+
+    <div class="foot">
+      ${n ? `<button class="btn small ghost" data-act="t:holder">POT HOLDER</button>` : ""}
+      <button class="btn small ghost" data-act="t:rename">RENAME</button>
+      <button class="btn small danger" data-act="t:delete">DELETE</button>
+    </div>
   </section>`;
 }
 
@@ -473,7 +478,7 @@ function tripForm(t) {
       if (t) { t.name = name; save(); closeModal(); render(); return; }
       const names = [...new Set($("#tm").value.split(/\n|,/).map((x) => x.trim()).filter(Boolean))];
       const nt = { id: uid(), name, created: Date.now(), holder: "", members: names.map((nm) => ({ id: uid(), name: nm })), contribs: [], expenses: [] };
-      (S.trips = S.trips || []).push(nt); save(); closeModal(); tripTab = "people"; location.hash = `#/trips/${nt.id}`;
+      (S.trips = S.trips || []).push(nt); save(); closeModal(); location.hash = `#/trips/${nt.id}`;
     };
   });
 }
@@ -503,44 +508,58 @@ function personForm(t, m) {
     };
   });
 }
-function moneyForm(t) {
+function moneyForm(t, pre) {
   if (!t.members.length) return toast("ADD PEOPLE FIRST");
-  openModal(`<h3>MONEY IN</h3>
-    <div class="field"><span class="label">Who gave</span>${chips(t.members.map((m) => [m.id, m.name]), [t.members[0].id], false)}</div>
-    <div class="field"><span class="label">Amount (${CUR})</span><input id="ca" inputmode="decimal" placeholder="0"></div>
-    <div class="field"><span class="label">Note (optional)</span><input id="cn" maxlength="40"></div>
+  const who0 = pre && t.members.some((m) => m.id === pre) ? pre : t.members[0].id;
+  openModal(`<h3>+ MONEY IN</h3>
+    <div class="field"><span class="label">How much (${CUR})</span><input id="ca" class="amount" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><span class="label">Who gave it</span>${chips(t.members.map((m) => [m.id, m.name]), [who0], false)}</div>
     <div class="field"><span class="label">Date</span><input id="cd" type="date" value="${today()}"></div>
     <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn" data-ok>ADD</button></div>`, (s) => {
     wireChips(s); s.querySelector("[data-x]").onclick = closeModal;
-    s.querySelector("[data-ok]").onclick = () => {
+    const go = () => {
       const who = chipVals(s.querySelector(".chips"))[0], a = num($("#ca").value);
-      if (!who || a <= 0) return toast("PICK SOMEONE + AMOUNT");
-      t.contribs.push({ id: uid(), member: who, amount: a, note: $("#cn").value.trim(), date: $("#cd").value || today(), ts: Date.now() });
-      save(); closeModal(); render(); toast("ADDED");
+      if (!who || a <= 0) return toast("ENTER AN AMOUNT");
+      t.contribs.push({ id: uid(), member: who, amount: a, note: "", date: $("#cd").value || today(), ts: Date.now() });
+      save(); closeModal(); render(); toast(`+${fmt2(a)} ${mName(t, who)}`);
     };
-  });
+    s.querySelector("[data-ok]").onclick = go;
+    $("#ca").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }, "#ca");
 }
 function expenseTripForm(t) {
   if (!t.members.length) return toast("ADD PEOPLE FIRST");
   const all = t.members.map((m) => [m.id, m.name]);
-  openModal(`<h3>NEW EXPENSE</h3>
-    <div class="field"><span class="label">What</span><input id="xl" maxlength="40" placeholder="Hotel, fuel, food, or TOTAL"></div>
-    <div class="field"><span class="label">Amount (${CUR})</span><input id="xa" inputmode="decimal" placeholder="0"></div>
+  const QUICK = ["HOTEL", "FOOD", "FUEL", "TRANSPORT", "ACTIVITY", "OTHER", "TOTAL"];
+  openModal(`<h3>- EXPENSE</h3>
+    <div class="field"><span class="label">How much (${CUR})</span><input id="xa" class="amount" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><span class="label">For what</span><div class="chips quick">${QUICK.map((q) => `<button type="button" class="opt" data-q="${q}">${q}</button>`).join("")}</div>
+      <input id="xl" maxlength="40" placeholder="or type it"></div>
     <div class="field"><span class="label">Paid by</span>${chips([["pot", "POT"], ...all], ["pot"], false)}</div>
-    <div class="field"><span class="label">Split between</span>${chips(all, all.map(([v]) => v), true)}</div>
+    <div class="field"><span class="label">For who <small class="tip">tap to remove someone</small></span>${chips(all, all.map(([v]) => v), true)}</div>
     <div class="field"><span class="label">Date</span><input id="xd" type="date" value="${today()}"></div>
     <div class="actions"><button class="btn ghost" data-x>CANCEL</button><button class="btn danger" data-ok>ADD</button></div>`, (s) => {
-    wireChips(s); s.querySelector("[data-x]").onclick = closeModal;
+    s.querySelector(".quick").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-q]"); if (!b) return;
+      s.querySelectorAll(".quick .opt").forEach((x) => x.classList.toggle("on", x === b));
+      $("#xl").value = b.dataset.q;
+    });
+    $("#xl").addEventListener("input", () => s.querySelectorAll(".quick .opt").forEach((x) => x.classList.toggle("on", x.dataset.q === $("#xl").value.trim().toUpperCase())));
+    s.querySelectorAll(".chips:not(.quick)").forEach((c) => c.addEventListener("click", (e) => {
+      const b = e.target.closest(".opt"); if (!b) return;
+      if (c.dataset.multi === "1") b.classList.toggle("on"); else c.querySelectorAll(".opt").forEach((x) => x.classList.toggle("on", x === b));
+    }));
+    s.querySelector("[data-x]").onclick = closeModal;
     s.querySelector("[data-ok]").onclick = () => {
-      const [payBox, splitBox] = s.querySelectorAll(".chips");
+      const [payBox, splitBox] = s.querySelectorAll(".chips:not(.quick)");
       const a = num($("#xa").value), split = chipVals(splitBox);
-      if (a <= 0) return toast("ENTER AMOUNT");
+      if (a <= 0) return toast("ENTER AN AMOUNT");
       if (!split.length) return toast("PICK WHO IT IS FOR");
       t.expenses.push({ id: uid(), label: $("#xl").value.trim() || "EXPENSE", amount: a, paidBy: chipVals(payBox)[0] || "pot",
         split: split.length === t.members.length ? [] : split, date: $("#xd").value || today(), ts: Date.now() });
-      save(); closeModal(); render(); toast("ADDED");
+      save(); closeModal(); render(); toast(`-${fmt2(a)}`);
     };
-  });
+  }, "#xa");
 }
 function holderForm(t) {
   openModal(`<h3>WHO HOLDS THE POT?</h3><p>If one person keeps the shared cash, pick them. Transfers then go between people only.</p>
@@ -566,10 +585,9 @@ $("#app").addEventListener("click", (e) => {
   const t = route === "trips" ? getTrip(id) : null;
   switch (el.dataset.act) {
     case "t:new": return tripForm();
-    case "t:tab": tripTab = el.dataset.tab; return render();
     case "t:person": return personForm(t);
     case "t:member": return personForm(t, t.members.find((m) => m.id === el.dataset.m));
-    case "t:money": return moneyForm(t);
+    case "t:money": return moneyForm(t, el.dataset.m);
     case "t:expense": return expenseTripForm(t);
     case "t:delExpense": return confirmBox("Delete this expense?", () => { t.expenses = t.expenses.filter((x) => x.id !== el.dataset.id); save(); render(); });
     case "t:holder": return holderForm(t);

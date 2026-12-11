@@ -191,3 +191,32 @@ button.item{color:var(--ink)}
 .item.stack{flex-direction:column;align-items:stretch;gap:0}
 .item.stack .name{flex:1}
 .arrow{font-family:system-ui,sans-serif;font-size:14px;color:var(--accent);padding:0 4px}
+
+/* trips v2: one simple page */
+.stats.three{grid-template-columns:repeat(3,1fr)}
+.stats.three b{font-size:10px;white-space:nowrap}
+.stats.three > div{padding:10px 8px}
+.hint.center{text-align:center}
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 4px}
+.bigbtns .btn{font-size:10px;min-height:56px}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}
+.sec + .list,.sec + .empty{margin-top:0}
+.guide{border:4px dashed var(--line);padding:12px;margin-top:14px;display:flex;flex-direction:column;gap:10px;font-size:8px;color:var(--muted)}
+.guide .on{color:var(--accent)}
+.guide .on::before{content:"▶ "}
+.guide .done{color:var(--line);text-decoration:line-through}
+.item.person{padding:0;gap:0;align-items:stretch}
+.pmain{flex:1;min-width:0;background:none;border:0;padding:12px;text-align:left;display:flex;flex-direction:column;gap:6px;color:var(--ink);font-family:var(--px)}
+.pmain .meta{margin:0}
+.pmain .name{font-size:10px}
+.plus{width:56px;flex:none;background:var(--accent);color:var(--on-accent);border:0;border-left:4px solid var(--line);font-family:var(--px);font-size:18px}
+.plus:active{filter:brightness(.85)}
+.pill{align-self:flex-start;font-size:8px;padding:5px 7px;background:var(--accent);color:var(--on-accent)}
+.pill.neg{background:var(--danger);color:#2a0606}
+.pill.ok{background:var(--line);color:var(--ink)}
+.field input.amount{font-size:26px;padding:14px;text-align:center;color:var(--accent)}
+.chips.quick{margin-bottom:8px}
+.tip{font-size:7px;color:var(--line);text-transform:none;margin-left:6px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:24px;padding-top:14px;border-top:2px solid var(--line)}
+.tag{font-size:7px;background:var(--line);color:var(--ink);padding:2px 4px;vertical-align:middle}
+.guide .on::before{content:"> "}
