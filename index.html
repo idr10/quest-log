@@ -13,6 +13,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" href="icons/favicon.png">
+<script>
+(function () {
+  try {
+    var app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    // First visit in a phone browser: offer the icon choice once, before adding to the home screen.
+    if (!app && !localStorage.getItem("questlog.install") && /iPhone|iPad|Android/i.test(navigator.userAgent)) { location.replace("install.html"); return; }
+    // Keep the chosen icon on this page too.
+    var k = localStorage.getItem("questlog.icon");
+    if (k === "pink" || k === "rose") {
+      document.querySelector('link[rel="manifest"]').href = "manifest-" + k + ".webmanifest";
+      document.querySelector('link[rel="apple-touch-icon"]').href = "icons/" + k + "-180.png";
+    }
+  } catch (e) {}
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">

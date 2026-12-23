@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DAILY.exe</title>
+<script>
+/* Opened from the home screen: go straight to the app. */
+if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) location.replace("./");
+</script>
+<meta name="theme-color" content="#0F1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DAILY.exe">
+<script src="themes.js"></script>
+<!-- One page per icon: the phone reads these two tags when the app is added to the home screen. -->
+<link rel="manifest" href="manifest-rose.webmanifest">
+<link rel="apple-touch-icon" href="icons/rose-180.png">
+<link rel="icon" type="image/png" href="icons/rose-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="inst" data-icon="rose">
+<main id="app">
+<section class="panel">
+  <h1>CHOOSE YOUR ICON</h1>
+  <div class="icards"><a class="icard" href="install.html" data-k="gold"><img src="icons/apple-touch-icon.png?v=2" width="180" height="180" alt=""><b>GOLD</b></a><a class="icard" href="install-pink.html" data-k="pink"><img src="icons/pink-180.png" width="180" height="180" alt=""><b>HOT PINK</b></a><a class="icard sel" href="install-rose.html" data-k="rose" aria-current="true"><img src="icons/rose-180.png" width="180" height="180" alt=""><b>SOFT PINK</b></a></div>
+  <button class="btn block" id="addBtn" hidden>INSTALL APP</button>
+  <ol class="steps" id="iosSteps">
+    <li>Tap the icon you like</li>
+    <li>Tap Share in Safari</li>
+    <li>Tap Add to Home Screen</li>
+  </ol>
+  <p class="inote">Already have the app? Make a backup in Settings first, and keep the old one until your data is back.</p>
+  <a class="btn ghost block" id="skip" href="./">CONTINUE IN BROWSER</a>
+</section>
+</main>
+<script src="install.js"></script>
+<script src="lang.js"></script>
+</body>
+</html>

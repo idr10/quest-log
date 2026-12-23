@@ -1200,6 +1200,7 @@ const RI = {
   disk: svgI("M1 1h7l1 1v7H1zm2 1v2h4V2zM3 6v2h4V6z"),
   bomb: svgI("M7 0h2v1H8v1H7zM4 2h3v1h1v1h1v4H8v1H7v1H3V9H2V8H1V4h1V3h2z"),
   lang: svgI("M1 1h8v6H6v1H5v1H4V7H1zm2 2v1h4V3zm0 2v1h3V5z"),
+  app: svgI("M1 1h8v8H1zm1 1v6h6V2zm2 1h2v1h1v2H6v1H4V6H3V4h1z"),
   info: svgI("M4 1h2v2H4zM3 4h3v4h1v1H3V8h1V5H3z"),
 };
 const row = (act, icon, title, sub, right = `<span class="chev">›</span>`, cls = "") =>
@@ -1222,6 +1223,7 @@ views.settings = (sub) => {
       ${row("s:pin", RI.lock, "PIN LOCK", PR.pin ? "On · asks for your PIN" : "Off · hide the app behind a PIN")}
       ${row("s:lang", RI.lang, "LANGUAGE", PR.lang === "darija" ? "DARIJA" : "ENGLISH")}
       ${row("s:cur", RI.coin, "CURRENCY", CUR)}
+      ${row("s:icon", RI.app, "APP ICON", "Gold, hot pink or soft pink")}
       ${row("s:backup", RI.disk, "BACKUP", "Save or restore your data")}
       ${row("s:erase", RI.bomb, "ERASE EVERYTHING", "Start a new game", `<span class="chev">›</span>`, "danger")}
     </div>
@@ -1378,6 +1380,17 @@ $("#app").addEventListener("click", (e) => {
       m.querySelector("[data-x]").onclick = closeModal;
       m.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { if ((PR.lang || "en") === b.dataset.l) return closeModal(); PR.lang = b.dataset.l; savePrefs(); location.reload(); }));
     });
+    case "s:icon": {
+      if (!(navigator.standalone || matchMedia("(display-mode: standalone)").matches)) { const k = localStorage.getItem("questlog.icon"); location.href = k === "pink" || k === "rose" ? `install-${k}.html` : "install.html"; return; }
+      const url = new URL("install.html", location.href).href;
+      return openModal(`<h3>APP ICON</h3>
+        <ol class="steps"><li>Make a backup in Settings</li><li>Open the link in Safari or Chrome</li><li>Choose an icon and add it to your home screen</li><li>Open the new app and restore your backup</li><li>Delete the old app last</li></ol>
+        <div class="field"><input id="icu" readonly value="${esc(url)}"></div>
+        <div class="actions"><button class="btn ghost" data-x>CLOSE</button><button class="btn" data-ok>COPY LINK</button></div>`, (m) => {
+        m.querySelector("[data-x]").onclick = closeModal;
+        m.querySelector("[data-ok]").onclick = async () => { try { await navigator.clipboard.writeText(url); toast("LINK COPIED"); } catch (e) { const i = m.querySelector("#icu"); i.focus(); i.select(); } };
+      });
+    }
     case "s:cur": return currencyForm();
     case "s:backup": return backupForm();
     case "s:erase": return confirmBox("This erases all notes, money, trips, salary and events on this device. It can't be undone.", () => { S = blank(); save(); paintUser(); location.hash = "#/"; render(); SFX.del(); toast("ERASED"); });

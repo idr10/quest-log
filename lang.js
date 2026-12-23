@@ -113,6 +113,12 @@ const D = {
   "SNAKE CHARMER": "3issawi", "SCORE 20 IN SNAKE": "Dir 20 f l7nech", "LIGHTNING": "Br9", "REFLEX UNDER 250 MS": "Sor3a t7t 250 MS",
   // settings
   "THEME": "Lwan", "BACKGROUND": "Khalfiya", "SOUND": "Sot", "USERNAME": "Smiya", "PIN LOCK": "9fl b PIN", "CURRENCY": "L3omla", "BACKUP": "Backup",
+  "APP ICON": "Icon dyal l app", "GOLD, HOT PINK OR SOFT PINK": "Dhabi, wardi wla wardi fate7", "CHOOSE YOUR ICON": "Khtar l icon dyalk",
+  "GOLD": "Dhabi", "HOT PINK": "Wardi", "SOFT PINK": "Wardi fate7", "INSTALL APP": "Installer l app", "CONTINUE IN BROWSER": "Kmml f navigateur",
+  "TAP THE ICON YOU LIKE": "Wrrk 3la l icon li 3jbatk", "TAP SHARE IN SAFARI": "Wrrk 3la Share f Safari", "TAP ADD TO HOME SCREEN": "Wrrk 3la Add to Home Screen",
+  "ALREADY HAVE THE APP? MAKE A BACKUP IN SETTINGS FIRST, AND KEEP THE OLD ONE UNTIL YOUR DATA IS BACK.": "3ndk l app deja? Dir backup f Settings 9bel, o khlli l 9dima 7ta trj3 data dyalk.",
+  "MAKE A BACKUP IN SETTINGS": "Dir backup f Settings", "OPEN THE LINK IN SAFARI OR CHROME": "7ll l lien f Safari wla Chrome", "CHOOSE AN ICON AND ADD IT TO YOUR HOME SCREEN": "Khtar icon o zidha l home screen",
+  "OPEN THE NEW APP AND RESTORE YOUR BACKUP": "7ll l app jdida o rjj3 l backup", "DELETE THE OLD APP LAST": "Mss7 l 9dima hiya lkhra", "COPY LINK": "Copier l lien", "LINK COPIED": "Lien tcopia",
   "ERASE EVERYTHING": "Mss7 kolchi", "ERASED": "Tmss7 kolchi", "LANGUAGE": "Lugha", "RELOAD APP": "3awd 7ll l app", "LOCK": "Sdd b PIN",
   "OFF · HIDE THE APP BEHIND A PIN": "Tfi · khbbi l app b PIN", "ON · ASKS FOR YOUR PIN": "Ch3l · kaytlb PIN",
   "ONLY CHANGES THE LABEL SHOWN NEXT TO AMOUNTS.": "Kaybddl ghir smiya li kadhar 7da l flous.", "TURN OFF THE PIN LOCK?": "Ntfi PIN?",
