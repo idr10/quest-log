@@ -40,7 +40,7 @@ function toast(msg, pri, cat) {
 const PAL = { k: "#000000", w: "#FFFFFF", m: "#5BD38A", g: "#2E8B57", p: "#FF6B6B", d: "#B23A3A", s: "#3D7BFF", y: "#FFB020", o: "#C47A00" };
 function sprite(rows) {
   const h = rows.length, w = rows[0].length; let r = "";
-  rows.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[c]}"/>`; }));
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" class="px-${c}" fill="${PAL[c]}"/>`; }));
   return `<svg class="sprite" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
 }
 const SPR = {

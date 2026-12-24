@@ -506,3 +506,14 @@ html[data-dark="0"] .nice{--sweet:#B3186A}
 .swi{width:16px;height:14px;margin:0 5px;color:#FF8CC6}
 html[data-dark="0"] .swi{color:#D6247F}
 html[data-dark="0"] .hello.nice{filter:drop-shadow(3px 3px 0 var(--panel))}
+
+/* pink theme: the pixel icons go pink too (other themes keep their colors) */
+html[data-theme="bubblegum"] .sprite .px-k{fill:#3A0F24}
+html[data-theme="bubblegum"] .sprite .px-w{fill:#FFF7FB}
+html[data-theme="bubblegum"] .sprite .px-m{fill:#FFB3D6}
+html[data-theme="bubblegum"] .sprite .px-g{fill:#D6337F}
+html[data-theme="bubblegum"] .sprite .px-p{fill:#FF5C9E}
+html[data-theme="bubblegum"] .sprite .px-d{fill:#A3124F}
+html[data-theme="bubblegum"] .sprite .px-s{fill:#B678E0}
+html[data-theme="bubblegum"] .sprite .px-y{fill:#FF7DB8}
+html[data-theme="bubblegum"] .sprite .px-o{fill:#C2185B}

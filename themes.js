@@ -16,6 +16,7 @@
   function apply() {
     var th = T[P.theme], r = document.documentElement;
     for (var k in th.v) r.style.setProperty("--" + k, th.v[k]);
+    r.setAttribute("data-theme", P.theme);
     r.setAttribute("data-bg", P.bg);
     r.setAttribute("data-dark", th.dark ? "1" : "0");
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", th.v.page);
