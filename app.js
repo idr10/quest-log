@@ -31,7 +31,7 @@ function toast(msg, pri, cat) {
   cat = cat || (/^LEVEL UP/.test(msg) ? "level" : /^UNLOCKED/.test(msg) ? "badge" : /^PERFECT/.test(msg) ? "perfect" : /^GOAL REACHED/.test(msg) ? "goal" : "");
   const nice = cat ? SW.say(cat) : "";
   if (!msg && !nice) return;
-  if (msg) try { /^(ENTER|PICK|BAD|CAN|NAME|ADD PEOPLE|PAID AN)/.test(msg) ? SFX.err() : /LEVEL UP|UNLOCKED|PERFECT|REACHED/.test(msg) ? SFX.win() : /DELETED|ERASED|REMOVED/.test(msg) ? SFX.del() : /^\+/.test(msg) ? SFX.coin() : SFX.ok(); } catch {}
+  if (msg) try { /^(ENTER|PICK|BAD|WRONG|CAN|NAME|ADD PEOPLE|PAID AN)/.test(msg) ? SFX.err() : /LEVEL UP|UNLOCKED|PERFECT|REACHED/.test(msg) ? SFX.win() : /DELETED|ERASED|REMOVED/.test(msg) ? SFX.del() : /^\+/.test(msg) ? SFX.coin() : SFX.ok(); } catch {}
   const t = $("#toast"); t.textContent = msg; if (nice) { const n = document.createElement("span"); n.className = msg ? "nice sub" : "nice"; n.textContent = nice; t.append(n); } t.classList.add("on");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), pri || nice ? 2400 : 1600);
 }
@@ -1257,6 +1257,7 @@ function bgPage() {
 }
 
 /* PIN: stored only as a salted SHA-256 hash. It's a privacy screen, not encryption. */
+const SWEET_KEY = "6433aa7f7283982d93c1116d17ad347d3ee04c41760cc42ee51a211e7c5d128f";
 async function hashPin(p) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("questlog:" + p));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -1399,11 +1400,25 @@ $("#app").addEventListener("click", (e) => {
         m.querySelector("[data-ok]").onclick = async () => { try { await navigator.clipboard.writeText(url); toast("LINK COPIED"); } catch (e) { const i = m.querySelector("#icu"); i.focus(); i.select(); } };
       });
     }
-    case "s:sweet": return openModal(`<h3>SWEET WORDS</h3><p>Cute messages when you open the app and when you do something great.</p>
-      <div class="tabs">${[["off", "OFF"], ["royal", "PRINCESS"], ["soft", "SWEETIE"]].map(([k, n]) => `<button data-w="${k}" class="${SW.mode() === k ? "on" : ""}">${n}</button>`).join("")}</div>
+    case "s:sweet": return openModal(`<h3>SWEET WORDS</h3>
+      <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${[["off", "OFF"], ["royal", "PRINCESS"], ["soft", "SWEETIE"]].map(([k, n]) => `<button data-w="${k}" class="${SW.mode() === k ? "on" : ""}">${n}</button>`).join("")}</div>
+      <form id="swF" hidden><div class="field mt"><span class="label">Password</span><input id="swP" type="password" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <button class="btn block" type="submit">UNLOCK</button></form>
       <div class="actions"><button class="btn ghost" data-x>CLOSE</button></div>`, (m) => {
+      const f = m.querySelector("#swF"), p = m.querySelector("#swP"); let want = "";
+      const set = (v) => { PR.sweetOn = v === "off" ? "" : v; savePrefs(); closeModal(); render(); toast("SAVED", false, "saved"); };
       m.querySelector("[data-x]").onclick = closeModal;
-      m.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { PR.sweet = b.dataset.w; savePrefs(); closeModal(); render(); toast("SAVED", false, "saved"); }));
+      m.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => {
+        // Turning it on needs the password; turning it off or changing the mood does not.
+        if (b.dataset.w === "off" || SW.mode() !== "off") return set(b.dataset.w);
+        want = b.dataset.w; f.hidden = false; p.focus();
+        m.querySelectorAll("[data-w]").forEach((x) => x.classList.toggle("on", x === b));
+      }));
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        if (await hashPin(p.value.trim().toLowerCase()) === SWEET_KEY) return set(want);
+        p.value = ""; toast("WRONG PASSWORD");
+      };
     });
     case "s:cur": return currencyForm();
     case "s:backup": return backupForm();

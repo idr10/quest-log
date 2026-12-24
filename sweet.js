@@ -1,5 +1,5 @@
-/* Sweet words for the pink icons. Two moods: "royal" (hot pink) and "soft" (soft pink).
-   Settings > SWEET WORDS picks one by hand; otherwise the chosen icon decides. */
+/* Sweet words, in two moods: "royal" and "soft". Off for everyone until the password
+   is typed in Settings > SWEET WORDS. */
 (() => {
 "use strict";
 const P = window.QL.prefs;
@@ -85,9 +85,7 @@ const SAY = {
   },
 };
 const mode = () => {
-  if (P.sweet === "off" || P.sweet === "royal" || P.sweet === "soft") return P.sweet;
-  let k = ""; try { k = localStorage.getItem("questlog.icon"); } catch (e) {}
-  return k === "pink" ? "royal" : k === "rose" ? "soft" : "off";
+  return P.sweetOn === "royal" || P.sweetOn === "soft" ? P.sweetOn : "off";
 };
 const last = {};
 try { last.hello = localStorage.getItem("questlog.hello") || ""; } catch (e) {}
