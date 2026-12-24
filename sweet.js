@@ -5,30 +5,30 @@
 const P = window.QL.prefs;
 // Every phrase is [English, Darija]. "all" is used by both moods.
 // The greeting is always "HI" plus one name, in both languages.
-const HELLO = ["SLIMA", "KBIDA", "7BIBA", "SWEETIE", "SUNSHINE", "PRINCESS"].map((n) => [`HI ${n}`, `HI ${n}`]);
+const HELLO = ["SLIMA", "KBIDA", "HBIBA", "SWEETIE", "SUNSHINE", "PRINCESS"].map((n) => [`HI ${n}`, `HI ${n}`]);
 const SAY = {
   quest: {
     all: [["So proud of you, sweetie!", "Ana fkhour bik a zwina!"], ["Bravo Slima kbida!", "Bravo Slima kbida!"]],
     royal: [["Well done, princess!", "Tbarkllah 3lik a l'amira!"], ["The queen did it again", "Lmalika dartha tani"]],
-    soft: [["You're doing amazing, sunshine", "Nti wa3ra a chmicha"], ["One more done, sweetie", "Wa7da khra salat a 7biba"]],
+    soft: [["You're doing amazing, sunshine", "Nti wa3ra a chmicha"], ["One more done, sweetie", "Wa7da khra salat a hbiba"]],
   },
   perfect: {
     royal: [["Perfect day for a perfect princess", "Nhar kaml l'amira kamla"], ["The whole castle claps for you", "L9sser kaml kaysff9 lik"]],
-    soft: [["All done! Rest now, sweetie", "Salat kolchi! Rt7i a 7biba"], ["What a day, sunshine", "Nhar zwin b7alk a chmicha"]],
+    soft: [["All done! Rest now, sweetie", "Salat kolchi! Rt7i a hbiba"], ["What a day, sunshine", "Nhar zwin b7alk a chmicha"]],
   },
   goal: {
     all: [["You did it! Treat yourself", "Wslti! Dll3i rasek"]],
     royal: [["A treasure fit for a princess", "Knz dyal l'amirat"]],
-    soft: [["You earned it, sweetie", "Tstahliha a 7biba"]],
+    soft: [["You earned it, sweetie", "Tstahliha a hbiba"]],
   },
   saving: {
     royal: [["The royal treasury is growing", "Lkhzna lmalakiya katkbr"], ["Smart money, queen", "Flous b l39l a lmalika"]],
-    soft: [["Little by little, sweetie", "Chwiya b chwiya a 7biba"], ["Slima is saving, how cute", "Slima katjm3, ch7al zwina"]],
+    soft: [["Little by little, sweetie", "Chwiya b chwiya a hbiba"], ["Slima is saving, how cute", "Slima katjm3, ch7al zwina"]],
   },
   owed: {
     all: [["Noted, Slima!", "Tsjjel a Slima!"]],
     royal: [["Noted! Princesses never forget", "Tsjjel! L'amira ma katnsach"]],
-    soft: [["Noted, sweetie. I'll remember", "Tsjjel a 7biba, ana n39l"]],
+    soft: [["Noted, sweetie. I'll remember", "Tsjjel a hbiba, ana n39l"]],
   },
   back: {
     royal: [["The royal treasury is happy", "Lkhzna lmalakiya fr7ana"]],
@@ -36,15 +36,15 @@ const SAY = {
   },
   level: {
     royal: [["New crown unlocked, your highness", "Taj jdid a mawlati"], ["Long live queen Slima", "T3ich lmalika Slima"]],
-    soft: [["Look at you go, sweetie!", "Chofi fin wslti a 7biba!"], ["You shine more every day", "Kol nhar katdwi ktar"]],
+    soft: [["Look at you go, sweetie!", "Chofi fin wslti a hbiba!"], ["You shine more every day", "Kol nhar katdwi ktar"]],
   },
   badge: {
     royal: [["A new jewel for your crown", "Jwhra jdida f taj dyalk"]],
-    soft: [["A little gift for you, sweetie", "Kado sghir lik a 7biba"]],
+    soft: [["A little gift for you, sweetie", "Kado sghir lik a hbiba"]],
   },
   win: {
     royal: [["Of course you won, queen", "Tab3an rb7ti a lmalika"], ["Victory for princess Slima", "Rb7at l'amira Slima"]],
-    soft: [["You won, sweetie!", "Rb7ti a 7biba!"], ["Smart and pretty, Slima", "Dkiya o zwina a Slima"]],
+    soft: [["You won, sweetie!", "Rb7ti a hbiba!"], ["Smart and pretty, Slima", "Dkiya o zwina a Slima"]],
   },
   lose: {
     all: [["Still my favorite player", "Ba9a nti l mfddla 3ndi"]],
@@ -53,12 +53,12 @@ const SAY = {
   },
   saved: {
     royal: [["Saved, your highness", "Tsjjel a mawlati"], ["As you wish, princess", "Kif bghiti a l'amira"]],
-    soft: [["Got it, sweetie", "Safi a 7biba"], ["Done, sunshine", "Tsjjel a chmicha"]],
+    soft: [["Got it, sweetie", "Safi a hbiba"], ["Done, sunshine", "Tsjjel a chmicha"]],
   },
   empty: {
     all: [["Nothing to do, just be cute", "Walo ma ytdar, ghir b9ay zwina"]],
     royal: [["Your castle is calm, princess", "L9sser dyalk hani a l'amira"]],
-    soft: [["All quiet. Smile, sweetie", "Kolchi hani. Dhki a 7biba"]],
+    soft: [["All quiet. Smile, sweetie", "Kolchi hani. Dhki a hbiba"]],
   },
 };
 const mode = () => {
