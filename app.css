@@ -493,3 +493,16 @@ body{overflow-x:clip}
 .steps li{counter-increment:s;display:flex;gap:10px}
 .steps li::before{content:counter(s) ".";color:var(--accent);flex:none}
 .inote{font-size:8px;line-height:1.8;color:var(--muted);margin:16px 0}
+
+/* sweet words */
+.toast{max-width:calc(100vw - 20px);width:max-content}
+.nice{color:var(--sweet,#FF8CC6)}
+html[data-dark="0"] .nice{--sweet:#B3186A}
+.toast .nice{display:block;white-space:normal;text-align:center;text-transform:none;font-size:9px;line-height:1.7}
+.toast .nice.sub{margin-top:6px}
+.empty .nice{display:block;margin-top:14px;font-size:9px}
+.hello.nice{font-size:min(24px,5.4vw)}
+@media(min-width:640px){.hello.nice{font-size:32px}}
+.swi{width:16px;height:14px;margin:0 5px;color:#FF8CC6}
+html[data-dark="0"] .swi{color:#D6247F}
+html[data-dark="0"] .hello.nice{filter:drop-shadow(3px 3px 0 var(--panel))}

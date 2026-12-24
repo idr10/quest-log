@@ -1,8 +1,9 @@
 {
+  "id": "/quest-log/",
   "name": "DAILY.exe",
   "short_name": "DAILY.exe",
   "description": "Your retro 8-bit daily app: notes, money owed, trips, games, salary and calendar.",
-  "start_url": "./",
+  "start_url": "./?icon=pink",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

@@ -113,6 +113,7 @@ const D = {
   "SNAKE CHARMER": "3issawi", "SCORE 20 IN SNAKE": "Dir 20 f l7nech", "LIGHTNING": "Br9", "REFLEX UNDER 250 MS": "Sor3a t7t 250 MS",
   // settings
   "THEME": "Lwan", "BACKGROUND": "Khalfiya", "SOUND": "Sot", "USERNAME": "Smiya", "PIN LOCK": "9fl b PIN", "CURRENCY": "L3omla", "BACKUP": "Backup",
+  "SWEET WORDS": "Klmat zwinin", "PRINCESS": "Princess", "SWEETIE": "Sweetie", "CUTE MESSAGES WHEN YOU OPEN THE APP AND WHEN YOU DO SOMETHING GREAT.": "Klmat zwinin mli kat7ll l app o mli katdir chi 7aja mzyana.",
   "APP ICON": "Icon dyal l app", "GOLD, HOT PINK OR SOFT PINK": "Dhabi, wardi wla wardi fate7", "CHOOSE YOUR ICON": "Khtar l icon dyalk",
   "GOLD": "Dhabi", "HOT PINK": "Wardi", "SOFT PINK": "Wardi fate7", "INSTALL APP": "Installer l app", "CONTINUE IN BROWSER": "Kmml f navigateur",
   "TAP THE ICON YOU LIKE": "Wrrk 3la l icon li 3jbatk", "TAP SHARE IN SAFARI": "Wrrk 3la Share f Safari", "TAP ADD TO HOME SCREEN": "Wrrk 3la Add to Home Screen",

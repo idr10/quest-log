@@ -16,6 +16,9 @@
 <script>
 (function () {
   try {
+    // The icon the app was installed with comes in the link it opens (see manifest-pink / manifest-rose).
+    var q = (location.search.match(/[?&]icon=(pink|rose)\b/) || [])[1];
+    if (q) { localStorage.setItem("questlog.icon", q); localStorage.setItem("questlog.install", "seen"); }
     var app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
     // First visit in a phone browser: offer the icon choice once, before adding to the home screen.
     if (!app && !localStorage.getItem("questlog.install") && /iPhone|iPad|Android/i.test(navigator.userAgent)) { location.replace("install.html"); return; }
@@ -66,6 +69,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="sweet.js"></script>
 <script src="app.js"></script>
 <script src="lang.js"></script>
 </body>

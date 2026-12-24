@@ -24,12 +24,16 @@ const toDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) ? n
 const shortDate = (s) => { const d = toDate(s); return `${pad(d.getDate())} ${MONTHS[d.getMonth()]}`; };
 const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : 0; };
 
-function toast(msg, pri) {
+const SW = window.SWEET;
+function toast(msg, pri, cat) {
   if (!pri && toast._pri > Date.now()) return;
   if (pri) toast._pri = Date.now() + 2400;
-  try { /^(ENTER|PICK|BAD|CAN|NAME|ADD PEOPLE|PAID AN)/.test(msg) ? SFX.err() : /LEVEL UP|UNLOCKED|PERFECT|REACHED/.test(msg) ? SFX.win() : /DELETED|ERASED|REMOVED/.test(msg) ? SFX.del() : /^\+/.test(msg) ? SFX.coin() : SFX.ok(); } catch {}
-  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), pri ? 2400 : 1600);
+  cat = cat || (/^LEVEL UP/.test(msg) ? "level" : /^UNLOCKED/.test(msg) ? "badge" : /^PERFECT/.test(msg) ? "perfect" : /^GOAL REACHED/.test(msg) ? "goal" : "");
+  const nice = cat ? SW.say(cat) : "";
+  if (!msg && !nice) return;
+  if (msg) try { /^(ENTER|PICK|BAD|CAN|NAME|ADD PEOPLE|PAID AN)/.test(msg) ? SFX.err() : /LEVEL UP|UNLOCKED|PERFECT|REACHED/.test(msg) ? SFX.win() : /DELETED|ERASED|REMOVED/.test(msg) ? SFX.del() : /^\+/.test(msg) ? SFX.coin() : SFX.ok(); } catch {}
+  const t = $("#toast"); t.textContent = msg; if (nice) { const n = document.createElement("span"); n.className = msg ? "nice sub" : "nice"; n.textContent = nice; t.append(n); } t.classList.add("on");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), pri || nice ? 2400 : 1600);
 }
 
 /* ---------- pixel sprites (drawn as SVG from tiny grids) ---------- */
@@ -162,8 +166,9 @@ views.home = () => {
   const saved = S.goals.reduce((a, g) => a + gSaved(g), 0);
   const tile = (href, spr, title, sub) => `<a class="tile" href="${href}">${spr}<h2>${title}</h2><small>${sub}</small></a>`;
   return `
-    <section class="hero"><p class="press blink">PRESS START</p>
-    <h1 class="hello">HI, ${esc((S.name || "PLAYER").toUpperCase())}</h1>
+    <section class="hero">${SW.hello() ? `<p class="press">${SW.icon().repeat(3)}</p>
+    <h1 class="hello nice">${SW.hello()}</h1>` : `<p class="press blink">PRESS START</p>
+    <h1 class="hello">HI, ${esc((S.name || "PLAYER").toUpperCase())}</h1>`}
     <a class="lvbar" href="#/quests"><b>LV ${lv.L}</b><span class="hp"><i style="width:${lv.pct}%"></i></span><span>${lv.into}/${lv.need} XP</span></a></section>
     <div class="grid">
       ${tile("#/notes", SPR.notes, "NOTES", open ? `${open} TO DO` : plural(S.notes.length, "NOTE"))}
@@ -199,7 +204,7 @@ function noteEditor(id) {
       if (!title && !body) return closeModal();
       if (id) Object.assign(n, { title, body, updated: Date.now() });
       else S.notes.push({ id: uid(), title, body, updated: Date.now() });
-      save(); closeModal(); render(); toast("SAVED");
+      save(); closeModal(); render(); toast("SAVED", false, "saved");
     };
   });
 }
@@ -260,7 +265,7 @@ function debtForm(person = "", repay = false) {
       const p = $("#dp").value.trim(), a = num($("#da").value);
       if (!p || a <= 0) return toast("NAME + AMOUNT");
       S.debts.push({ id: uid(), person: p, dir: d, amount: repay ? -a : a, note: $("#dn").value.trim(), date: $("#dd").value || today(), ts: Date.now() });
-      save(); closeModal(); render(); toast("SAVED");
+      save(); closeModal(); render(); toast("SAVED", false, repay ? "back" : "owed");
     };
   });
 }
@@ -370,7 +375,7 @@ function salaryForm() {
     s.querySelector("[data-ok]").onclick = () => {
       S.salary.amount = num($("#sa").value);
       S.salary.payday = Math.min(Math.max(parseInt($("#sp").value) || 1, 1), 28);
-      save(); closeModal(); render(); toast("SAVED");
+      save(); closeModal(); render(); toast("SAVED", false, "saved");
     };
   });
 }
@@ -384,7 +389,7 @@ function expenseForm() {
     s.querySelector("[data-ok]").onclick = () => {
       const a = num($("#ea").value); if (a <= 0) return toast("ENTER AMOUNT");
       S.salary.expenses.push({ id: uid(), label: $("#el").value.trim() || "EXPENSE", amount: a, date: $("#ed").value || today(), ts: Date.now() });
-      save(); closeModal(); render(); toast("ADDED");
+      save(); closeModal(); render(); toast("ADDED", false, "saved");
     };
   });
 }
@@ -424,7 +429,7 @@ function eventForm() {
     s.querySelector("[data-ok]").onclick = () => {
       const t = $("#et").value.trim(); if (!t) return toast("ENTER TITLE");
       S.events.push({ id: uid(), date: calSel, title: t, time: $("#eti").value });
-      save(); closeModal(); render(); toast("ADDED");
+      save(); closeModal(); render(); toast("ADDED", false, "saved");
     };
   });
 }
@@ -878,7 +883,7 @@ function snakeStart() {
   function over() {
     alive = false; SFX.del();
     const best = score > G().snakeBest; if (best) { S.games.snakeBest = score; save(); }
-    const o = $("#snO"); o.innerHTML = `<b>GAME OVER</b><small>SCORE ${score}${best ? " · NEW BEST!" : ""}</small><button class="btn" id="snGo">PLAY AGAIN</button>`;
+    const o = $("#snO"); o.innerHTML = `<b>GAME OVER</b><small>SCORE ${score}${best ? " · NEW BEST!" : ""}</small>${SW.mode() === "off" ? "" : `<small class="nice">${SW.say(best ? "win" : "lose")}</small>`}<button class="btn" id="snGo">PLAY AGAIN</button>`;
     o.hidden = false; $("#snGo").onclick = go; cv.classList.add("shake"); setTimeout(() => cv.classList.remove("shake"), 300);
   }
   function go() { reset(); draw(); $("#snO").hidden = true; alive = true; clearTimeout(timer); timer = setTimeout(step, 300); }
@@ -931,7 +936,7 @@ function xoPlay(i) {
   if (XO.done || XO.board[i]) return;
   XO.board[i] = XO.turn; SFX.tap();
   const w = winner(XO.board);
-  if (w) { XO.done = true; XO.score[w.p]++; w.p === "D" ? SFX.err() : (XO.mode === "cpu" && w.p === "O" ? SFX.del() : SFX.ok()); return xoPaint(); }
+  if (w) { XO.done = true; XO.score[w.p]++; w.p === "D" ? SFX.err() : (XO.mode === "cpu" && w.p === "O" ? SFX.del() : SFX.ok()); if (XO.mode === "cpu" && w.p !== "D") toast("", false, w.p === "X" ? "win" : "lose"); return xoPaint(); }
   XO.turn = XO.turn === "X" ? "O" : "X"; xoPaint();
   if (XO.mode === "cpu" && XO.turn === "O") setTimeout(() => {
     if (!$("#xoB") || XO.done) return;
@@ -1020,7 +1025,7 @@ function memStart() {
         let msg;
         if (memPlayers === 1) { const best = !G().memoryBest || moves < G().memoryBest; if (best) { S.games.memoryBest = moves; save(); } msg = `${moves} MOVES${best ? " · NEW BEST!" : ""}`; }
         else msg = pts[0] === pts[1] ? "DRAW!" : `PLAYER ${pts[0] > pts[1] ? 1 : 2} WINS!`;
-        SFX.ok(); toast(msg); top();
+        SFX.ok(); toast(msg, false, msg === "DRAW!" ? "" : "win"); top();
       }
     }, same ? 250 : 750);
   };
@@ -1200,6 +1205,7 @@ const RI = {
   disk: svgI("M1 1h7l1 1v7H1zm2 1v2h4V2zM3 6v2h4V6z"),
   bomb: svgI("M7 0h2v1H8v1H7zM4 2h3v1h1v1h1v4H8v1H7v1H3V9H2V8H1V4h1V3h2z"),
   lang: svgI("M1 1h8v6H6v1H5v1H4V7H1zm2 2v1h4V3zm0 2v1h3V5z"),
+  heart: svgI("M1 2h3v1h2V2h3v1h1v2H9v1H8v1H7v1H6v1H4V8H3V7H2V6H1V5H0V3h1z"),
   app: svgI("M1 1h8v8H1zm1 1v6h6V2zm2 1h2v1h1v2H6v1H4V6H3V4h1z"),
   info: svgI("M4 1h2v2H4zM3 4h3v4h1v1H3V8h1V5H3z"),
 };
@@ -1222,6 +1228,7 @@ views.settings = (sub) => {
       ${row("s:name", RI.user, "USERNAME", esc(S.name || "PLAYER"))}
       ${row("s:pin", RI.lock, "PIN LOCK", PR.pin ? "On · asks for your PIN" : "Off · hide the app behind a PIN")}
       ${row("s:lang", RI.lang, "LANGUAGE", PR.lang === "darija" ? "DARIJA" : "ENGLISH")}
+      ${row("s:sweet", RI.heart, "SWEET WORDS", { off: "OFF", royal: "PRINCESS", soft: "SWEETIE" }[SW.mode()])}
       ${row("s:cur", RI.coin, "CURRENCY", CUR)}
       ${row("s:icon", RI.app, "APP ICON", "Gold, hot pink or soft pink")}
       ${row("s:backup", RI.disk, "BACKUP", "Save or restore your data")}
@@ -1391,6 +1398,12 @@ $("#app").addEventListener("click", (e) => {
         m.querySelector("[data-ok]").onclick = async () => { try { await navigator.clipboard.writeText(url); toast("LINK COPIED"); } catch (e) { const i = m.querySelector("#icu"); i.focus(); i.select(); } };
       });
     }
+    case "s:sweet": return openModal(`<h3>SWEET WORDS</h3><p>Cute messages when you open the app and when you do something great.</p>
+      <div class="tabs">${[["off", "OFF"], ["royal", "PRINCESS"], ["soft", "SWEETIE"]].map(([k, n]) => `<button data-w="${k}" class="${SW.mode() === k ? "on" : ""}">${n}</button>`).join("")}</div>
+      <div class="actions"><button class="btn ghost" data-x>CLOSE</button></div>`, (m) => {
+      m.querySelector("[data-x]").onclick = closeModal;
+      m.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { PR.sweet = b.dataset.w; savePrefs(); closeModal(); render(); toast("SAVED", false, "saved"); }));
+    });
     case "s:cur": return currencyForm();
     case "s:backup": return backupForm();
     case "s:erase": return confirmBox("This erases all notes, money, trips, salary and events on this device. It can't be undone.", () => { S = blank(); save(); paintUser(); location.hash = "#/"; render(); SFX.del(); toast("ERASED"); });
@@ -1696,7 +1709,7 @@ function moneyGoal(g, out) {
       const a = num($("#ga").value); if (a <= 0) return toast("ENTER AN AMOUNT");
       g.deps.push({ id: uid(), a: out ? -a : a, date: today() });
       if (!out) { addXP(5); goalWin(g); }
-      save(); closeModal(); render(); toast(out ? "TAKEN OUT" : `+${fmt(a)} SAVED`);
+      save(); closeModal(); render(); toast(out ? "TAKEN OUT" : `+${fmt(a)} SAVED`, false, out ? "" : "saving");
     };
   }, "#ga");
 }
@@ -1737,7 +1750,7 @@ function questForm() {
     s.querySelector("[data-x]").onclick = closeModal;
     s.querySelector("[data-ok]").onclick = () => {
       const text = $("#qt").value.trim(); if (!text) return toast("NAME YOUR QUEST");
-      S.quests.list.push({ id: uid(), text, xp }); save(); closeModal(); render(); toast("QUEST ADDED");
+      S.quests.list.push({ id: uid(), text, xp }); save(); closeModal(); render(); toast("QUEST ADDED", false, "saved");
     };
   }, "#qt");
 }
@@ -1749,7 +1762,7 @@ function questTick(id, el) {
     if (S.quests.perfect[t]) { delete S.quests.perfect[t]; S.xp = Math.max(0, S.xp - 25); }
     if (!log.length) delete S.quests.log[t];
   } else {
-    log.push(id); addXP(q.xp, el); SFX.coin();
+    log.push(id); addXP(q.xp, el); SFX.coin(); toast("", false, "quest");
     if (log.length === Q.length && !S.quests.perfect[t]) { S.quests.perfect[t] = true; addXP(25); setTimeout(() => toast("PERFECT DAY! +25 XP", true), 300); }
   }
   save(); render();
@@ -1821,6 +1834,7 @@ function render() {
   const [, route = "", arg] = (location.hash || "#/").split("/");
   const v = views[route] || views.home;
   app.innerHTML = v(arg);
+  if (SW.mode() !== "off") app.querySelectorAll(".empty.mt").forEach((x) => { const n = document.createElement("span"); n.className = "nice"; n.textContent = SW.say("empty"); x.append(n); });
   const h = location.hash || "#/";
   if (h !== render.last) {
     const d = (x) => (x || "#/").split("/").filter(Boolean).length - 1, a = d(h), b = d(render.last);
@@ -1834,6 +1848,11 @@ function render() {
   document.title = route ? `${route.toUpperCase()} · DAILY.exe` : "DAILY.exe";
   drawer.querySelectorAll("a").forEach((l) => l.classList.toggle("on", l.getAttribute("href") === `#/${route}`));
 }
+/* a new greeting every time the app is opened again */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { SW.fresh(); return; }
+  if (document.body.classList.contains("is-home") && SW.mode() !== "off" && !$("#modal").classList.contains("on")) render();
+});
 window.addEventListener("hashchange", () => { closeModal(); setMenu(false); render(); window.scrollTo(0, 0); });
 
 paintUser(); render(); lockScreen(); setTimeout(checkAch, 1200);
