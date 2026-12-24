@@ -517,3 +517,5 @@ html[data-theme="bubblegum"] .sprite .px-d{fill:#A3124F}
 html[data-theme="bubblegum"] .sprite .px-s{fill:#B678E0}
 html[data-theme="bubblegum"] .sprite .px-y{fill:#FF7DB8}
 html[data-theme="bubblegum"] .sprite .px-o{fill:#C2185B}
+.payday{display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:10px;line-height:1.7;margin:0 0 16px;padding:12px 6px;border:4px solid var(--line)}
+.payday .swi{flex:none}

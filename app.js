@@ -204,7 +204,7 @@ function noteEditor(id) {
       if (!title && !body) return closeModal();
       if (id) Object.assign(n, { title, body, updated: Date.now() });
       else S.notes.push({ id: uid(), title, body, updated: Date.now() });
-      save(); closeModal(); render(); toast("SAVED", false, "saved");
+      save(); closeModal(); render(); toast("SAVED", false, id ? "noteEdit" : "noteNew");
     };
   });
 }
@@ -265,7 +265,7 @@ function debtForm(person = "", repay = false) {
       const p = $("#dp").value.trim(), a = num($("#da").value);
       if (!p || a <= 0) return toast("NAME + AMOUNT");
       S.debts.push({ id: uid(), person: p, dir: d, amount: repay ? -a : a, note: $("#dn").value.trim(), date: $("#dd").value || today(), ts: Date.now() });
-      save(); closeModal(); render(); toast("SAVED", false, repay ? "back" : "owed");
+      save(); closeModal(); render(); toast("SAVED", false, repay ? "back" : d === "out" ? "iowe" : "owed");
     };
   });
 }
@@ -355,6 +355,7 @@ views.salary = () => {
   const pct = Math.max(0, Math.min(100, (c.left / sal.amount) * 100));
   const ex = sal.expenses.filter((e) => e.date >= iso(c.start)).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
   return `<section class="panel">${head("SALARY", `<button class="btn small ghost" data-act="setSalary">EDIT</button>`)}
+    ${iso(c.start) === today() && SW.mode() !== "off" ? `<p class="nice payday">${SW.icon()}${SW.say("payday")}${SW.icon()}</p>` : ""}
     <div class="label">Left until payday</div>
     <div class="big ${c.left < 0 ? "neg" : ""}">${fmt(c.left)}</div>
     <div class="hp ${pct < 25 ? "low" : ""}"><i style="width:${pct}%"></i></div>
@@ -389,7 +390,7 @@ function expenseForm() {
     s.querySelector("[data-ok]").onclick = () => {
       const a = num($("#ea").value); if (a <= 0) return toast("ENTER AMOUNT");
       S.salary.expenses.push({ id: uid(), label: $("#el").value.trim() || "EXPENSE", amount: a, date: $("#ed").value || today(), ts: Date.now() });
-      save(); closeModal(); render(); toast("ADDED", false, "saved");
+      save(); closeModal(); render(); toast("ADDED", false, "expense");
     };
   });
 }
@@ -1808,7 +1809,7 @@ $("#app").addEventListener("click", (e) => {
     case "list:del": return confirmBox(`Delete "${l.name}"?`, () => { S.lists = S.lists.filter((x) => x !== l); save(); location.hash = "#/notes/lists"; toast("LIST DELETED"); });
     case "li:add": return addItem($("#liIn").value.trim());
     case "li:quick": return addItem(b.dataset.t.charAt(0) + b.dataset.t.slice(1).toLowerCase());
-    case "li:tick": { const it = l.items.find((x) => x.id === b.dataset.i); it.done = !it.done; if (it.done) { S.stats.checked++; SFX.coin(); } addXP(it.done ? 2 : -2, b); save(); return render(); }
+    case "li:tick": { const it = l.items.find((x) => x.id === b.dataset.i); it.done = !it.done; if (it.done) { S.stats.checked++; SFX.coin(); } addXP(it.done ? 2 : -2, b); save(); render(); if (it.done && l.items.length > 1 && l.items.every((x) => x.done)) toast("", false, "listDone"); return; }
     case "li:del": l.items = l.items.filter((x) => x.id !== b.dataset.i); save(); return render();
     case "li:clear": l.items = l.items.filter((x) => !x.done); save(); render(); return toast("CLEARED");
     case "li:reset": l.items.forEach((x) => (x.done = false)); save(); return render();
@@ -1834,7 +1835,8 @@ function render() {
   const [, route = "", arg] = (location.hash || "#/").split("/");
   const v = views[route] || views.home;
   app.innerHTML = v(arg);
-  if (SW.mode() !== "off") app.querySelectorAll(".empty.mt").forEach((x) => { const n = document.createElement("span"); n.className = "nice"; n.textContent = SW.say("empty"); x.append(n); });
+  const h0 = location.hash;
+  if (SW.mode() !== "off") app.querySelectorAll(".empty.mt").forEach((x) => { const n = document.createElement("span"); n.className = "nice"; n.textContent = SW.say(h0 === "#/notes" ? "noteEmpty" : "empty"); x.append(n); });
   const h = location.hash || "#/";
   if (h !== render.last) {
     const d = (x) => (x || "#/").split("/").filter(Boolean).length - 1, a = d(h), b = d(render.last);

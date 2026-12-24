@@ -55,6 +55,29 @@ const SAY = {
     royal: [["Saved, your highness", "Tsjjel a mawlati"], ["As you wish, princess", "Kif bghiti a l'amira"]],
     soft: [["Got it, sweetie", "Safi a hbiba"], ["Done, sunshine", "Tsjjel a chmicha"]],
   },
+  noteNew: {
+    all: [["Pretty ideas, just like you", "Afkar zwinin b7alk"]],
+    royal: [["As you wish, princess", "Kif bghiti a l'amira"]],
+    soft: [["Got it, sweetie", "Safi a hbiba"]],
+  },
+  noteEdit: {
+    all: [["Now it's perfect, kbida", "Daba wlat perfect a kbida"]],
+    royal: [["Saved, your highness", "Tsjjel a mawlati"]],
+    soft: [["Done, sunshine", "Tsjjel a chmicha"]],
+  },
+  noteEmpty: { all: [["Tell me what's on your mind, hbiba", "Goli liya chno f balk a hbiba"]] },
+  listDone: { all: [["List done, bravo Slima!", "Salitiha kamla, bravo Slima!"]] },
+  payday: { all: [["Payday! Treat yourself", "Lkhlsa wslat! Dll3i rasek"]] },
+  expense: {
+    all: [["You deserve even more, hbiba", "Tstahli kter a hbiba"]],
+    royal: [["As you wish, princess", "Kif bghiti a l'amira"]],
+    soft: [["Got it, sweetie", "Safi a hbiba"]],
+  },
+  iowe: {
+    all: [["You'll pay it soon, don't worry", "Ghir chwiya w tkhllsi, ma tkhafich"]],
+    royal: [["Noted, your highness", "Tsjjel a mawlati"]],
+    soft: [["Noted, sweetie. I'll remember", "Tsjjel a hbiba, ana n39l"]],
+  },
   empty: {
     all: [["Nothing to do, just be cute", "Walo ma ytdar, ghir b9ay zwina"]],
     royal: [["Your castle is calm, princess", "L9sser dyalk hani a l'amira"]],
