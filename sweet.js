@@ -4,13 +4,8 @@
 "use strict";
 const P = window.QL.prefs;
 // Every phrase is [English, Darija]. "all" is used by both moods.
-const HELLO = {
-  all: [["SLIMA KBIDA", "SLIMA KBIDA"], ["SLIMA 7BIBA", "SLIMA 7BIBA"], ["HI SLIMA", "AHLAN SLIMA"], ["KBIDA DYALI", "KBIDA DYALI"]],
-  royal: [["HI PRINCESS", "AHLAN PRINCESS"], ["PRINCESS SLIMA", "PRINCESS SLIMA"], ["QUEEN SLIMA", "LMALIKA SLIMA"], ["HI MY QUEEN", "AMIRTI SLIMA"]],
-  soft: [["HI SWEETIE", "AHLAN SWEETIE"], ["HI SUNSHINE", "SLIMA SUNSHINE"], ["SWEETIE SLIMA", "SWEETIE SLIMA"], ["MY SUNSHINE", "CHMICHA DYALI"]],
-  morning: [["MORNING SUNSHINE", "SBA7 LKHIR KBIDA"], ["MORNING SLIMA", "SBA7 LKHIR SLIMA"]],
-  night: [["GOOD NIGHT SLIMA", "LILA ZWINA SLIMA"], ["SLEEP WELL KBIDA", "TSB7I 3LA KHIR"]],
-};
+// The greeting is always "HI" plus one name, in both languages.
+const HELLO = ["SLIMA", "KBIDA", "7BIBA", "SWEETIE", "SUNSHINE", "PRINCESS"].map((n) => [`HI ${n}`, `HI ${n}`]);
 const SAY = {
   quest: {
     all: [["So proud of you, sweetie!", "Ana fkhour bik a zwina!"], ["Bravo Slima kbida!", "Bravo Slima kbida!"]],
@@ -88,8 +83,7 @@ window.SWEET = {
     const m = mode(); if (m === "off") return "";
     const key = m + P.lang;
     if (!hi || hiFor !== key) {
-      const h = new Date().getHours(), t = h >= 5 && h < 12 ? HELLO.morning : h >= 21 || h < 5 ? HELLO.night : [];
-      hi = pick("hello", [...HELLO.all, ...HELLO[m], ...t]); hiFor = key;
+      hi = pick("hello", HELLO); hiFor = key;
       try { localStorage.setItem("questlog.hello", hi); } catch (e) {}
     }
     return hi;
